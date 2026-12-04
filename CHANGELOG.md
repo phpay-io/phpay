@@ -10,6 +10,15 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
 
 ## [Não lançado]
 
+## [2.9.0] - 2026-12-04
+
+[Release](https://github.com/phpay-io/phpay/releases/tag/v2.9.0) ·
+**Uma cobrança descrita uma vez, para qualquer um dos dez.** O `ChargeIntent`
+sai na unidade e no vocabulário de cada gateway, e o `FallbackGateway` tenta o
+próximo só quando ficou provado que nada saiu, porque entre dois PSPs não
+existe chave de idempotência. Só entraram métodos novos; nenhuma assinatura
+existente mudou.
+
 ### Adicionado
 
 - **Cobrança portável: `ChargeIntent` e `createCharge()`.** Uma cobrança
@@ -756,7 +765,8 @@ Primeira versão publicada no Packagist, sob licença MIT.
 - Exemplos manuais em `examples/`, contra o sandbox de cada gateway ([#23],
   [#25], [#42]).
 
-[Não lançado]: https://github.com/phpay-io/phpay/compare/v2.8.0...develop
+[Não lançado]: https://github.com/phpay-io/phpay/compare/v2.9.0...develop
+[2.9.0]: https://github.com/phpay-io/phpay/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/phpay-io/phpay/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/phpay-io/phpay/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/phpay-io/phpay/compare/v2.5.0...v2.6.0
