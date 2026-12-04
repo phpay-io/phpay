@@ -257,12 +257,13 @@ descrição de cobrança que vale em mais de um gateway, com o mapeamento no
   SupportsCharges`, com `Capability::CHARGE_INTENTS` e guard na facade. É a
   forma do `SupportsRefunds`, não invenção.
 - **`supportedMethods()` existe porque `SupportsCharges` não diz o meio.** Os
-  dez declaram cobrança e mesmo assim a Rede só faz crédito, e só quatro fazem
-  boleto. Sem a pergunta, um fallback cairia de um Pix para quem não faz Pix.
+  dez declaram cobrança e mesmo assim a Rede só faz crédito, e só três fazem
+  boleto (Asaas, Efí, Pagar.me). Sem a pergunta, um fallback cairia de um Pix para quem não faz Pix.
 - **Ele descreve o caminho portável, não o catálogo do gateway.** O Asaas vende
-  boleto e cartão por `setCharge()`; enquanto `createCharge()` não souber
-  montá-los, eles **não** entram em `supportedMethods()` — declarar meio que a
-  chamada recusaria é o mesmo erro de declarar capacidade e lançar de dentro.
+  cartão por `setCharge()`, o PagBank e o Mercado Pago vendem boleto; enquanto
+  `createCharge()` não souber montá-los, eles **não** entram em
+  `supportedMethods()` — declarar meio que a chamada recusaria é o mesmo erro de
+  declarar capacidade e lançar de dentro.
 - **`amount` é sempre `Money` e sempre autoritativo.** Não existe intent em que
   o valor precise ser descoberto. Com `comItens()` ele é a soma das linhas, e
   `Item` guarda **preço unitário**, não o da linha.
@@ -712,7 +713,7 @@ a notificação veio do gateway é `SupportsWebhookSignature`, e são coisas dif
   de `interest` não está documentada, e meia conversão segura é pior que nenhuma; o
   segundo porque `discount` não vive em `configurations` — é irmão de
   `banking_billet`, outro recurso.
-- O CI roda a matriz do Pest em 8.2/8.3/8.4, porque o toolchain de dev exige
+- O CI roda a matriz do Pest em 8.2/8.3/8.4/8.5, porque o toolchain de dev exige
   8.2+. O 8.1 tem um job próprio (`minimum`), que não roda a suíte: valida o
   `composer.json`, instala com `--no-dev` depois de liberar o `config.platform`
   (o `update --no-dev` ainda resolveria o require-dev e esbarraria no pint),

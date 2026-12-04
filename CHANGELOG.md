@@ -10,38 +10,52 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
 
 ## [Não lançado]
 
-### Corrigido
-
-- **A matriz de capacidades do README passou a ser gerada do código.** Ela ficou
-  **duas releases errada** — faltavam as colunas de estornos e de leitura de
-  webhook desde que as capacidades entraram, nas v2.5 e v2.6 — e só foi notado
-  ao gerá-la para conferir. Dez gateways por oito capacidades são 80 células que
-  ninguém revisa à mão. `.github/scripts/capability-matrix.php` monta a tabela de
-  `Gateway::cases()` × `Capability::cases()`, e o modo `--check` entra no
-  `composer test` e no CI, então ela não pode mais divergir ([#165]).
-- A tabela de roteiro ("Cobertura por gateway") estava **sem o Inter** e dizia
-  "sete gateways" onde já são oito. Corrigida, e agora diz explicitamente que a
-  matriz gerada é a autoritativa — a coluna Pix dela significa *aceitar Pix*, não
-  gerenciar chaves ([#165]).
-- **O grant da licença estava invisível.** A seção de licença no fim do README é
-  completa, mas quem vê só o badge `BUSL-1.1` no topo nunca chega nela e assume
-  restrição. Uma linha no topo agora diz o que pode (produção, fechado,
-  comercial), o que não pode (revender como SDK concorrente) e quando vira MIT
-  ([#165]).
-
-- **A cobrança da Efí mandava multa e juros fixos no código**, sem como trocar:
-  2% e 0,033% ao dia em todo boleto. Agora há `setConfigurations()`. O default
-  **fica** — tirar faria boleto de quem já usa a v2 parar de carregar encargo
-  que o lojista pode estar contando, e isso é mudança de comportamento numa
-  minor —, mas passou a ser visível e sobrescrevível ([#163]).
-- **`create()` duas vezes no mesmo Resource da cobrança da Efí falhava**, com
-  uma mensagem que culpava quem chamou por um campo que ele tinha preenchido: o
-  `getItems()` dava `unset()` em `description` e `value` depois de montar o
-  item. Os `unset()` não serviam para nada — o payload é montado a partir dos
-  itens e de `expire_at` — e saíram, com teste de regressão ([#163]).
-
 ### Adicionado
 
+- **Cobrança portável: `ChargeIntent` e `createCharge()`.** Uma cobrança
+  descrita **uma vez** vale em mais de um gateway, com o mapeamento no
+  `fromIntent()` de cada `*ChargeRequest`, no mesmo lugar do `fromCustomer()`.
+  O mesmo intent sai como `149.9` no Asaas, `14990` na Woovi e
+  `{"original": "149.90"}` no Inter, e o mesmo `Customer` sai como `cpfCnpj`,
+  `taxID`, `payer.identification.number` e `devedor.cpf`. É a capacidade
+  `SupportsChargeIntents`, com case `Capability::CHARGE_INTENTS` e guard na
+  facade, e **os dez a declaram** ([#173]).
+- **`supportedMethods()`**, porque `SupportsCharges` nunca disse *como* o
+  gateway cobra: os dez cobram, e mesmo assim a Rede só faz crédito e só três
+  fazem boleto. Ele descreve **o caminho portável**, não o catálogo do gateway,
+  e um meio que a chamada recusaria não entra na lista ([#173]).
+- `ChargeIntent::pix()`, `boleto()` (vencimento obrigatório), `credito()` e
+  `comItens()`. Com itens, o valor é a soma das linhas e continua autoritativo.
+  `PHPay\Support\Item` guarda o **preço unitário**, não o da linha ([#173]).
+- **PagBank, Pagar.me e AbacatePay não têm valor na cobrança**: somam `items`
+  ou `products`. Intent com valor escalar vira **uma linha só** neles, e intent
+  com itens nos gateways de valor escalar manda o total e **perde o detalhe das
+  linhas**. É limite da API deles, e está documentado em vez de acontecer calado
+  ([#173]).
+- **`PHPay\Support\Card`**, para Cielo e Rede, que recebem o número do cartão
+  no servidor. Confere Luhn antes de qualquer requisição, leva
+  `#[\SensitiveParameter]` no número e no CVV e mascara os dois no
+  `__debugInfo()`. **A bandeira não é derivada da faixa do número**: a Cielo a
+  exige, e adivinhá-la seria inventar um fato sobre o cartão ([#173]).
+- **`FallbackGateway`**, que tenta uma lista de gateways em ordem e **só cai
+  para o próximo quando ficou provado que nada saiu**: erro de DNS, conexão ou
+  TLS, timeout antes de conectar, `401`, `403`, `429` e regra do gateway
+  recusada antes de qualquer HTTP. **Não cai** em `4xx` de payload, em `5xx`
+  com a requisição já na linha, nem em timeout com a conexão aberta. Entre dois
+  PSPs não existe chave de idempotência, e cair depois de uma falha ambígua
+  criaria uma segunda cobrança ([#174]).
+- O fallback filtra por meio antes de tentar. `supportedMethods()` devolve a
+  **união** dos gateways de dentro, mas uma cobrança Pix nunca chega a quem não
+  faz Pix. O decorator declara só cobrança e cobrança portável, nunca as outras
+  capacidades dos gateways de dentro. Um callback opcional (`$onAttempt`)
+  recebe o gateway e a falha depois de cada tentativa, para que um primário
+  fora do ar não passe despercebido ([#174]).
+- **`PHPay\Http\Delivery`** responde "a requisição saiu?" para o retry e para o
+  fallback. A classificação saiu do `RetryPolicy`, para não existirem duas
+  cópias que poderiam divergir ([#174]).
+- A chave Pix do Inter pode vir da configuração (`pixKey` em
+  `Gateway::INTER->options()`), porque é da conta. Entra no construtor
+  **depois** de `$client`, para não quebrar construção posicional ([#173]).
 - **`setItems()` na cobrança da Efí**, para boleto com mais de uma linha. O
   payload da Efí não tem valor no nível da cobrança, tem `items`; o `setAmount()`
   com a `description` é o atalho que monta um item só, e era o único caminho.
@@ -58,6 +72,59 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
   contrário do array de configuração do gateway. A assimetria é de propósito: lá
   o array é superfície da biblioteca e chave desconhecida é typo; aqui é payload
   da Efí, e recusar um campo que funciona quebraria quem o manda ([#163]).
+- Documentação: [Cobrança portável](docs/cobranca-portavel.md) e
+  [Fallback entre gateways](docs/fallback.md) ([#173], [#174]), e um GIF no
+  início rápido do README com a primeira cobrança e as requisições que ela
+  manda ([#171]).
+- O CI passou a rodar a suíte também no **PHP 8.5**, com as dependências do
+  lock e com as mais novas ([#189]).
+
+### Corrigido
+
+- **No caminho portável, a Cielo descartava o vencimento sem avisar**: o corpo
+  saía sem nenhum traço do `dueDate`. Agora ela recusa o campo, e o boleto saiu
+  do `supportedMethods()` dela até alguém confirmar o nome do campo de
+  vencimento na API ([#174], [#182]).
+- **A matriz de capacidades do README passou a ser gerada do código.** Ela ficou
+  **duas releases errada** — faltavam as colunas de estornos e de leitura de
+  webhook desde que as capacidades entraram, nas v2.5 e v2.6 — e só foi notado
+  ao gerá-la para conferir. Dez gateways por oito capacidades são 80 células que
+  ninguém revisa à mão. `.github/scripts/capability-matrix.php` monta a tabela de
+  `Gateway::cases()` × `Capability::cases()`, e o modo `--check` entra no
+  `composer test` e no CI, então ela não pode mais divergir ([#165]).
+- A tabela de roteiro ("Cobertura por gateway") estava **sem o Inter** e dizia
+  "sete gateways" onde já são oito. Corrigida, e agora diz explicitamente que a
+  matriz gerada é a autoritativa — a coluna Pix dela significa *aceitar Pix*, não
+  gerenciar chaves ([#165]).
+- **O grant da licença estava invisível.** A seção de licença no fim do README é
+  completa, mas quem vê só o badge `BUSL-1.1` no topo nunca chega nela e assume
+  restrição. Uma linha no topo agora diz o que pode (produção, fechado,
+  comercial), o que não pode (revender como SDK concorrente) e quando vira MIT
+  ([#165]).
+- **Os canais do projeto apontavam para um domínio que não existe.**
+  `phpay.io` não resolve no DNS, e lá estavam o relato de vulnerabilidade, a
+  conduta, o suporte e a homepage. Foram para o relato privado do GitHub e para
+  as Issues, e o `composer.json` ganhou `homepage` e `support`, que o Packagist
+  mostra ([#167]).
+- **A cobrança da Efí mandava multa e juros fixos no código**, sem como trocar:
+  2% e 0,033% ao dia em todo boleto. Agora há `setConfigurations()`. O default
+  **fica** — tirar faria boleto de quem já usa a v2 parar de carregar encargo
+  que o lojista pode estar contando, e isso é mudança de comportamento numa
+  minor —, mas passou a ser visível e sobrescrevível ([#163]).
+- **`create()` duas vezes no mesmo Resource da cobrança da Efí falhava**, com
+  uma mensagem que culpava quem chamou por um campo que ele tinha preenchido: o
+  `getItems()` dava `unset()` em `description` e `value` depois de montar o
+  item. Os `unset()` não serviam para nada — o payload é montado a partir dos
+  itens e de `expire_at` — e saíram, com teste de regressão ([#163]).
+- O README não apresentava a cobrança portável nem o fallback, e a tabela de
+  documentação dele estava sem essas duas páginas, sem a de mTLS e sem o Inter
+  entre os gateways ([#189]).
+- A documentação da cobrança portável dizia que **quatro** gateways fazem
+  boleto e que o do Asaas ficava fora do caminho portável. São três (Asaas, Efí
+  e Pagar.me), e o do Asaas está dentro ([#189]).
+- As `keywords` do `composer.json` citavam só Asaas e Efí, entre dez gateways.
+  Passaram a listar todos, porque é por elas que a busca do Packagist acha a
+  biblioteca ([#189]).
 
 ## [2.8.0] - 2026-10-24
 
@@ -794,3 +861,9 @@ Primeira versão publicada no Packagist, sob licença MIT.
 [#156]: https://github.com/phpay-io/phpay/issues/156
 [#163]: https://github.com/phpay-io/phpay/issues/163
 [#165]: https://github.com/phpay-io/phpay/issues/165
+[#167]: https://github.com/phpay-io/phpay/issues/167
+[#171]: https://github.com/phpay-io/phpay/issues/171
+[#173]: https://github.com/phpay-io/phpay/issues/173
+[#174]: https://github.com/phpay-io/phpay/issues/174
+[#182]: https://github.com/phpay-io/phpay/issues/182
+[#189]: https://github.com/phpay-io/phpay/issues/189

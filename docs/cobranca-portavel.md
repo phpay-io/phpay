@@ -113,7 +113,7 @@ $intent->withExtra([
 
 `SupportsCharges` responde *"este gateway cobra?"*. Nunca respondeu *"cobra
 assim?"* — e a diferença importa: os dez declaram cobrança, e mesmo assim a
-Rede só faz cartão de crédito e só quatro fazem boleto.
+Rede só faz cartão de crédito e só três fazem boleto.
 
 ```php
 use PHPay\Support\Method;
@@ -127,8 +127,9 @@ Sem perguntar, a chamada recusa com uma mensagem que nomeia o que o gateway
 aceita — como a `NotImplementedException` já faz com capacidades.
 
 > `supportedMethods()` descreve **o caminho portável**, não tudo o que o
-> gateway vende. O Asaas também emite boleto e cartão por `setCharge()`; eles
-> não aparecem aqui porque `createCharge()` ainda não sabe montá-los, e
+> gateway vende. O Asaas também emite cartão por `setCharge()`, e o PagBank e
+> o Mercado Pago emitem boleto pelo payload deles; esses meios não aparecem
+> aqui porque `createCharge()` ainda não sabe montá-los, e
 > declarar um meio que a chamada recusaria é o mesmo erro que declarar uma
 > capacidade e lançar de dentro dela.
 
