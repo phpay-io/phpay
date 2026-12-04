@@ -60,7 +60,28 @@ $phpay = PHPay::gateway(new AsaasGateway(TOKEN));
 $phpay->charge()->setCharge($cobranca)->setCustomerId($clienteId)->create();
 ```
 
-Trocar de gateway é trocar a linha do construtor.
+Ali o `$cobranca` ainda é o corpo que o Asaas espera. Para descrever a cobrança
+**uma vez** e mandá-la a qualquer um dos dez, use o `ChargeIntent`:
+
+```php
+use PHPay\PHPay;
+use PHPay\Support\{ChargeIntent, Customer, Money};
+
+$intent = ChargeIntent::pix(Money::reais('149,90'), Customer::make(
+    name: 'Maria Oliveira',
+    document: '123.456.789-09',
+    email: 'maria@exemplo.com',
+));
+
+PHPay::make('woovi', ['appId' => $appId])->createCharge($intent);              // "value": 14990
+PHPay::make('mercadopago', ['accessToken' => $token])->createCharge($intent);  // "transaction_amount": 149.9
+```
+
+Cada gateway traduz para a unidade e o vocabulário dele. O que algum não
+aceita, ele recusa **antes de qualquer requisição** e diz por quê. O Asaas, por
+exemplo, exige vencimento até no Pix. Veja [Cobrança portável](docs/cobranca-portavel.md)
+e, para cair de um gateway para outro sem cobrar duas vezes,
+[Fallback entre gateways](docs/fallback.md).
 
 ---
 
@@ -194,12 +215,15 @@ específico dele.
 | [Resolvendo o gateway](docs/resolvendo-o-gateway.md) | `PHPay::gateway()` quando você sabe qual, `PHPay::make()` quando ele vem de configuração |
 | [Tratamento de erros](docs/erros.md) | array é sucesso, falha é exceção — e qual exceção |
 | [Retry e idempotência](docs/retry-e-idempotencia.md) | o que a biblioteca repete, o que ela recusa a repetir, e por quê |
+| [Fallback entre gateways](docs/fallback.md) | tentar o próximo gateway, e só quando cair não cria cobrança dupla |
 | [Testando](docs/testando.md) | `ClientFactory::fake()`, para quem usa a biblioteca testar sem sair para a rede |
 | [Ambientes e credenciais](docs/ambientes-e-credenciais.md) | sandbox e produção em cada gateway, e como a credencial fica fora de dump |
+| [Cobrança portável](docs/cobranca-portavel.md) | `ChargeIntent`, uma descrição de cobrança que vale em mais de um gateway |
 | [Cliente](docs/cliente.md) | o VO `Customer`, porque o mesmo campo tem seis grafias entre os gateways |
 | [Valores monetários](docs/valores-monetarios.md) | `Money`, porque reais e centavos não se misturam |
 | [Status de pagamento](docs/status-de-pagamento.md) | `PaymentStatus`, porque "paga" tem dez grafias entre os gateways |
 | [Verificando o webhook que chega](docs/webhooks.md) | provar que a notificação veio do gateway |
+| [Certificado e mTLS](docs/mtls.md) | um `.p12` ou um par `.crt` + `.key`, que é como os PSPs de Pix entregam |
 | [QR Code estático](docs/qr-code-estatico.md) | compor o BR Code de uma chave Pix localmente, que é como o padrão manda |
 
 **Gateways**
@@ -209,6 +233,7 @@ específico dele.
 | [Asaas](docs/gateways/asaas.md) | [Woovi/OpenPix](docs/gateways/woovi.md) | [Efí](docs/gateways/efi.md) |
 | [Mercado Pago](docs/gateways/mercado-pago.md) | [PagBank](docs/gateways/pagbank.md) | [Pagar.me](docs/gateways/pagarme.md) |
 | [AbacatePay](docs/gateways/abacatepay.md) | [Cielo](docs/gateways/cielo.md) | [Rede](docs/gateways/rede.md) |
+| [Inter](docs/gateways/inter.md) | | |
 
 ---
 

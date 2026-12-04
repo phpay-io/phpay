@@ -65,11 +65,11 @@ jobs:
         # o toolchain de dev (pest 3 / termwind 2) exige PHP >= 8.2, então a
         # suíte não roda no 8.1. O que dá para cobrir nessa versão está no
         # job `minimum`, logo abaixo.
-        php: ['8.2', '8.3', '8.4']
+        php: ['8.2', '8.3', '8.4', '8.5']
         dependencies: [locked]
         include:
           # a cobertura sai de um job só. o pcov instrumenta todo arquivo que
-          # carrega, e medir nas cinco combinações multiplicaria o tempo para
+          # carrega, e medir nas sete combinações multiplicaria o tempo para
           # imprimir o mesmo número. a chave entra numa combinação que já
           # existe, então isto não cria um job a mais.
           - php: '8.3'
@@ -79,7 +79,12 @@ jobs:
           # mais antigas com o PHP mais novo só produz deprecations de terceiros.
           - php: '8.2'
             dependencies: lowest
+          # o 8.4 highest é check obrigatório do ruleset do develop, então fica
+          # mesmo com o 8.5 acima dele: trocar o PHP renomearia o job, e o PR
+          # passaria a esperar por um check que nunca roda.
           - php: '8.4'
+            dependencies: highest
+          - php: '8.5'
             dependencies: highest
 
     steps:
