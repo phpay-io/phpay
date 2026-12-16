@@ -4,14 +4,14 @@ namespace PHPay\AbacatePay;
 
 use GuzzleHttp\Client;
 use PHPay\AbacatePay\Interface\AbacatePayGatewayInterface;
-use PHPay\AbacatePay\Requests\{AbacatePayBillingRequest, AbacatePayCustomerRequest};
+use PHPay\AbacatePay\Requests\{AbacatePayBillingRequest, AbacatePayCustomerRequest, AbacatePayPaymentRequest};
 use PHPay\AbacatePay\Resources\Charge\Charge;
 use PHPay\AbacatePay\Resources\Coupon\Coupon;
 use PHPay\AbacatePay\Resources\Customer\Customer;
 use PHPay\AbacatePay\Resources\WebhookSignature\WebhookSignature;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
-use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method};
+use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Payment};
 
 class AbacatePayGateway implements AbacatePayGatewayInterface
 {
@@ -141,5 +141,17 @@ class AbacatePayGateway implements AbacatePayGatewayInterface
     public function webhookSignature(): WebhookSignature
     {
         return new WebhookSignature();
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return AbacatePayPaymentRequest::fromResponse($this->createCharge($intent), $intent->amount);
     }
 }

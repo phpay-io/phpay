@@ -5,10 +5,10 @@ namespace PHPay\Woovi;
 use GuzzleHttp\Client;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
-use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money};
+use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
 use PHPay\Webhooks\Event;
 use PHPay\Woovi\Interface\WooviGatewayInterface;
-use PHPay\Woovi\Requests\{WooviChargeRequest, WooviCustomerRequest, WooviWebhookEventRequest};
+use PHPay\Woovi\Requests\{WooviChargeRequest, WooviCustomerRequest, WooviPaymentRequest, WooviWebhookEventRequest};
 use PHPay\Woovi\Resources\Charge\Charge;
 use PHPay\Woovi\Resources\Customer\Customer;
 use PHPay\Woovi\Resources\Pix\Pix;
@@ -179,5 +179,29 @@ class WooviGateway implements WooviGatewayInterface
     public function webhookEvents(string|array $payload): array
     {
         return WooviWebhookEventRequest::parse($payload);
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return WooviPaymentRequest::fromResponse($this->createCharge($intent), $intent->amount);
+    }
+
+    /**
+     * one payment, in the portable shape.
+     *
+     * @param string $id the `Payment::$id` this gateway returned
+     * @return Payment
+     * @throws ApiException
+     */
+    public function findPayment(string $id): Payment
+    {
+        return WooviPaymentRequest::fromResponse($this->charge()->find($id));
     }
 }

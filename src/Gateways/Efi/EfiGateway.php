@@ -4,7 +4,7 @@ namespace PHPay\Efi;
 
 use GuzzleHttp\Client;
 use PHPay\Efi\Interface\EfiGatewayInterface;
-use PHPay\Efi\Requests\{EfiChargeRequest, EfiWebhookEventRequest};
+use PHPay\Efi\Requests\{EfiChargeRequest, EfiPaymentRequest, EfiWebhookEventRequest};
 use PHPay\Efi\Resources\Authorization\Authorization;
 use PHPay\Efi\Resources\Charge\Charge;
 use PHPay\Efi\Resources\Pix\Pix;
@@ -14,7 +14,7 @@ use PHPay\Efi\Resources\Subscription\Subscription;
 use PHPay\Efi\Resources\Webhook\Webhook;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\{Certificate, MasksCredentials};
-use PHPay\Support\{ChargeIntent, Method};
+use PHPay\Support\{ChargeIntent, Method, Payment};
 use PHPay\Webhooks\Event;
 
 class EfiGateway implements EfiGatewayInterface
@@ -335,5 +335,29 @@ class EfiGateway implements EfiGatewayInterface
     public function webhookEvents(string|array $payload): array
     {
         return EfiWebhookEventRequest::parse($payload);
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return EfiPaymentRequest::fromResponse($this->createCharge($intent), $intent->amount);
+    }
+
+    /**
+     * one payment, in the portable shape.
+     *
+     * @param string $id the `Payment::$id` this gateway returned
+     * @return Payment
+     * @throws ApiException
+     */
+    public function findPayment(string $id): Payment
+    {
+        return EfiPaymentRequest::fromResponse($this->charge()->find($id));
     }
 }

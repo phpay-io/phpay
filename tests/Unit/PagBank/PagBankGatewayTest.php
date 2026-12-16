@@ -19,6 +19,8 @@ it('declara clientes, cobranças, estornos, assinaturas e verificação de assin
         Capability::WEBHOOK_SIGNATURE,
         Capability::WEBHOOK_EVENTS,
         Capability::CHARGE_INTENTS,
+        Capability::PAYMENTS,
+        Capability::PAYMENT_LOOKUP,
     ]);
 })->group('pagbank');
 

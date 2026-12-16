@@ -19,6 +19,8 @@ enum Capability: string
     case WEBHOOK_SIGNATURE = 'webhook-signature';
     case WEBHOOK_EVENTS    = 'webhook-events';
     case CHARGE_INTENTS    = 'charge-intents';
+    case PAYMENTS          = 'payments';
+    case PAYMENT_LOOKUP    = 'payment-lookup';
 
     /**
      * interface that declares this capability.
@@ -37,6 +39,8 @@ enum Capability: string
             self::WEBHOOK_SIGNATURE => SupportsWebhookSignature::class,
             self::WEBHOOK_EVENTS    => SupportsWebhookEvents::class,
             self::CHARGE_INTENTS    => SupportsChargeIntents::class,
+            self::PAYMENTS          => SupportsPayments::class,
+            self::PAYMENT_LOOKUP    => SupportsPaymentLookup::class,
         };
     }
 
@@ -57,6 +61,8 @@ enum Capability: string
             self::WEBHOOK_SIGNATURE => 'assinatura de webhook',
             self::WEBHOOK_EVENTS    => 'leitura de webhook',
             self::CHARGE_INTENTS    => 'cobrança portável',
+            self::PAYMENTS          => 'resposta portável',
+            self::PAYMENT_LOOKUP    => 'consulta de cobrança',
         };
     }
 

@@ -2,7 +2,7 @@
 
 namespace PHPay\Woovi\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPixKeys, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature, SupportsWebhooks};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature, SupportsWebhooks};
 use PHPay\Support\Customer as CustomerData;
 use PHPay\Woovi\Resources\Charge\Charge;
 use PHPay\Woovi\Resources\Customer\Customer;
@@ -22,6 +22,8 @@ interface WooviGatewayInterface extends
     SupportsCustomers,
     SupportsCharges,
     SupportsChargeIntents,
+    SupportsPayments,
+    SupportsPaymentLookup,
     SupportsRefunds,
     SupportsWebhooks,
     SupportsPixKeys,

@@ -10,6 +10,25 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Resposta portável: `Payment`, `createPayment()` e `findPayment()`** (#196).
+  O `ChargeIntent` deixou a ida portável e a volta continuava sendo o array de
+  cada gateway, com o mesmo copia e cola em seis caminhos diferentes. Agora a
+  cobrança volta num VO só, com `status` em `PaymentStatus`, valor em `Money`,
+  copia e cola, linha digitável, link de pagamento, expiração e a resposta crua
+  em `payload`. São duas capacidades novas, `SupportsPayments`
+  (`Capability::PAYMENTS`, nos dez) e `SupportsPaymentLookup`
+  (`Capability::PAYMENT_LOOKUP`, em oito: AbacatePay e Rede ficam de fora). O
+  `createCharge()` não muda.
+- **Depois que a cobrança existe, nada lança.** No Asaas o copia e cola e a
+  linha digitável vêm de uma leitura depois da escrita. Se ela falha, o
+  `Payment` volta com `isComplete() === false` e o campo em `missing`, em vez de
+  uma exceção que faria quem chamou criar a cobrança de novo.
+- **O `FallbackGateway` diz quem cobrou.** O `createPayment()` dele devolve o
+  `Payment` com o nome do gateway que aceitou, o que o array do `createCharge()`
+  só contava pelo `$onAttempt`.
+
 ## [2.9.0] - 2026-12-04
 
 [Release](https://github.com/phpay-io/phpay/releases/tag/v2.9.0) ·

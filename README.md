@@ -79,8 +79,9 @@ PHPay::make('mercadopago', ['accessToken' => $token])->createCharge($intent);  /
 
 Cada gateway traduz para a unidade e o vocabulário dele. O que algum não
 aceita, ele recusa **antes de qualquer requisição** e diz por quê. O Asaas, por
-exemplo, exige vencimento até no Pix. Veja [Cobrança portável](docs/cobranca-portavel.md)
-e, para cair de um gateway para outro sem cobrar duas vezes,
+exemplo, exige vencimento até no Pix. Veja [Cobrança portável](docs/cobranca-portavel.md),
+[Resposta portável](docs/resposta-portavel.md) para ler a resposta na mesma forma
+nos dez e, para cair de um gateway para outro sem cobrar duas vezes,
 [Fallback entre gateways](docs/fallback.md).
 
 ---
@@ -88,23 +89,24 @@ e, para cair de um gateway para outro sem cobrar duas vezes,
 ## Gateways suportados
 
 <!-- capacidades:inicio -->
-| Gateway | Clientes | Cobranças | Estornos | Webhooks | Chaves Pix | Assinaturas | Assinatura de webhook | Leitura de webhook | Cobrança portável |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Asaas** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Woovi/OpenPix** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Efí** | — | ✅ | — | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **Mercado Pago** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ |
-| **PagBank** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ |
-| **Pagar.me** | ✅ | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ |
-| **Cielo** | — | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ |
-| **Rede** | — | ✅ | ✅ | — | — | — | — | — | ✅ |
-| **AbacatePay** | ✅ | ✅ | — | — | — | — | ✅ | — | ✅ |
-| **Inter** | — | ✅ | — | ✅ | — | — | — | ✅ | ✅ |
+| Gateway | Clientes | Cobranças | Estornos | Webhooks | Chaves Pix | Assinaturas | Assinatura de webhook | Leitura de webhook | Cobrança portável | Resposta portável | Consulta de cobrança |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Asaas** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Woovi/OpenPix** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Efí** | — | ✅ | — | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **Mercado Pago** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **PagBank** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Pagar.me** | ✅ | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **Cielo** | — | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **Rede** | — | ✅ | ✅ | — | — | — | — | — | ✅ | ✅ | — |
+| **AbacatePay** | ✅ | ✅ | — | — | — | — | ✅ | — | ✅ | ✅ | — |
+| **Inter** | — | ✅ | — | ✅ | — | — | — | ✅ | ✅ | ✅ | ✅ |
 <!-- capacidades:fim -->
 
 As interfaces correspondentes são `SupportsCustomers`, `SupportsCharges`,
 `SupportsRefunds`, `SupportsSubscriptions`, `SupportsWebhooks`,
-`SupportsWebhookSignature`, `SupportsWebhookEvents` e `SupportsPixKeys`.
+`SupportsWebhookSignature`, `SupportsWebhookEvents`, `SupportsPixKeys`,
+`SupportsChargeIntents`, `SupportsPayments` e `SupportsPaymentLookup`.
 
 Quatro colunas merecem explicação, porque a ausência de ✅ **não** quer dizer que
 o gateway não aceita Pix, não manda webhook, não devolve dinheiro ou não assina
@@ -219,6 +221,7 @@ específico dele.
 | [Testando](docs/testando.md) | `ClientFactory::fake()`, para quem usa a biblioteca testar sem sair para a rede |
 | [Ambientes e credenciais](docs/ambientes-e-credenciais.md) | sandbox e produção em cada gateway, e como a credencial fica fora de dump |
 | [Cobrança portável](docs/cobranca-portavel.md) | `ChargeIntent`, uma descrição de cobrança que vale em mais de um gateway |
+| [Resposta portável](docs/resposta-portavel.md) | `Payment`, a volta do `ChargeIntent`: o copia e cola no mesmo lugar nos dez |
 | [Cliente](docs/cliente.md) | o VO `Customer`, porque o mesmo campo tem seis grafias entre os gateways |
 | [Valores monetários](docs/valores-monetarios.md) | `Money`, porque reais e centavos não se misturam |
 | [Status de pagamento](docs/status-de-pagamento.md) | `PaymentStatus`, porque "paga" tem dez grafias entre os gateways |

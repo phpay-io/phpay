@@ -2,7 +2,7 @@
 
 namespace PHPay\MercadoPago\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPaymentLookup, SupportsPayments, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature};
 use PHPay\MercadoPago\Resources\Charge\Charge;
 use PHPay\MercadoPago\Resources\Customer\Customer;
 use PHPay\MercadoPago\Resources\Subscription\Subscription;
@@ -23,6 +23,8 @@ interface MercadoPagoGatewayInterface extends
     SupportsCustomers,
     SupportsCharges,
     SupportsChargeIntents,
+    SupportsPayments,
+    SupportsPaymentLookup,
     SupportsRefunds,
     SupportsSubscriptions,
     SupportsWebhookSignature,

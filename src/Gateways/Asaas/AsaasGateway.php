@@ -3,8 +3,9 @@
 namespace PHPay\Asaas;
 
 use GuzzleHttp\Client;
+use PHPay\Asaas\Enums\InvoiceStatusEnum;
 use PHPay\Asaas\Interface\AsaasGatewayInterface;
-use PHPay\Asaas\Requests\{AsaasChargeRequest, AsaasCustomerRequest, AsaasWebhookEventRequest};
+use PHPay\Asaas\Requests\{AsaasChargeRequest, AsaasCustomerRequest, AsaasPaymentRequest, AsaasWebhookEventRequest};
 use PHPay\Asaas\Resources\Charge\Charge;
 use PHPay\Asaas\Resources\Customer\Customer;
 use PHPay\Asaas\Resources\Pix\Pix;
@@ -13,7 +14,7 @@ use PHPay\Asaas\Resources\Webhook\Webhook;
 use PHPay\Asaas\Resources\WebhookSignature\WebhookSignature;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
-use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money};
+use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment, PaymentResponse};
 use PHPay\Webhooks\Event;
 
 class AsaasGateway implements AsaasGatewayInterface
@@ -124,6 +125,78 @@ class AsaasGateway implements AsaasGatewayInterface
         }
 
         return $charge->create();
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * the Asaas does not return the payable data on creation: the Pix code
+     * and the billet line come from their own endpoints, read right after.
+     * Those reads failing does **not** throw — the charge already exists, and
+     * an exception here would read as one that does not. See
+     * `Payment::isComplete()`.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return $this->payment($this->createCharge($intent), $intent->amount);
+    }
+
+    /**
+     * one payment, in the portable shape.
+     *
+     * @param string $id
+     * @return Payment
+     * @throws ApiException
+     */
+    public function findPayment(string $id): Payment
+    {
+        return $this->payment($this->charge()->find($id));
+    }
+
+    /**
+     * the payment, with the follow-up read its method needs.
+     *
+     * nothing is read for a charge that is already paid or closed: a Pix code
+     * nobody can pay any more is not worth a request.
+     *
+     * @param array<mixed> $body
+     * @param Money|null $amount
+     * @return Payment
+     */
+    private function payment(array $body, ?Money $amount = null): Payment
+    {
+        $id     = PaymentResponse::id($body, 'id');
+        $method = AsaasPaymentRequest::method(PaymentResponse::string($body, 'billingType'));
+        $status = InvoiceStatusEnum::of(PaymentResponse::string($body, 'status'));
+        $open   = !$status->isPaid() && !$status->isFinal();
+
+        $pix     = null;
+        $boleto  = null;
+        $missing = [];
+
+        if ($id !== null && $open && $method === Method::PIX) {
+            $pix = PaymentResponse::followUp(fn (): array => $this->charge()->getQrCodePix($id));
+
+            if ($pix === null) {
+                $missing[] = 'pixCopyPaste';
+            }
+        }
+
+        if ($id !== null && $open && $method === Method::BOLETO) {
+            $boleto = PaymentResponse::followUp(fn (): array => [
+                'identificationField' => $this->charge()->getDigitableLine($id),
+            ]);
+
+            if ($boleto === null) {
+                $missing[] = 'boletoLine';
+            }
+        }
+
+        return AsaasPaymentRequest::fromResponse($body, $pix, $boleto, $missing, $amount);
     }
 
     /**

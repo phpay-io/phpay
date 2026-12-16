@@ -7,10 +7,10 @@ use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\{ClientFactory, Idempotency, MasksCredentials};
 use PHPay\Rede\Enums\TransactionKindEnum;
 use PHPay\Rede\Interface\RedeGatewayInterface;
-use PHPay\Rede\Requests\RedeTransactionRequest;
+use PHPay\Rede\Requests\{RedePaymentRequest, RedeTransactionRequest};
 use PHPay\Rede\Resources\Authorization\Authorization;
 use PHPay\Rede\Resources\Charge\Charge;
-use PHPay\Support\{Card, ChargeIntent, Method, Money};
+use PHPay\Support\{Card, ChargeIntent, Method, Money, Payment};
 
 class RedeGateway implements RedeGatewayInterface
 {
@@ -145,5 +145,23 @@ class RedeGateway implements RedeGatewayInterface
     public function refund(string $id, Money|int|null $amount = null): array
     {
         return $this->charge()->refund($id, $amount);
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * the body sent goes along with the answer, because `capture: false` in
+     * the extra fields turns an approval into an authorization — see
+     * RedePaymentRequest.
+     *
+     * there is no findPayment(): the shape of the v2 lookup is not confirmed.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return RedePaymentRequest::fromResponse($this->createCharge($intent), $intent->extra(), $intent->amount);
     }
 }

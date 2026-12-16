@@ -34,7 +34,7 @@ use PHPay\Asaas\AsaasGateway;
 use PHPay\Asaas\Enums\InvoiceStatusEnum;
 use PHPay\Cielo\CieloGateway;
 use PHPay\Cielo\Enums\SaleStatusEnum;
-use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsRefunds};
+use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsPaymentLookup, SupportsPayments, SupportsRefunds};
 use PHPay\Efi\EfiGateway;
 use PHPay\Efi\Enums\{ChargeStatusEnum as EfiChargeStatusEnum, PixChargeStatusEnum};
 use PHPay\Efi\Resources\Charge\Charge as EfiCharge;
@@ -283,6 +283,31 @@ foreach ($gateways as $label => $gateway) {
                         ValidationException::class,
                         static fn () => $intent->ensureSupportedBy('x', [Method::DEBIT_CARD])
                     );
+                }
+            );
+
+            continue;
+        }
+
+        // resposta portável e consulta são operações, como o estorno: chamar
+        // nos que declaram sairia para a rede, então ali só o contrato é
+        // conferido; nos que não declaram, a facade recusa antes do HTTP.
+        if ($capability === Capability::PAYMENTS || $capability === Capability::PAYMENT_LOOKUP) {
+            $contrato = $capability === Capability::PAYMENTS ? SupportsPayments::class : SupportsPaymentLookup::class;
+            $chamada  = $capability === Capability::PAYMENTS
+                ? static fn () => $phpay->createPayment(ChargeIntent::pix(Money::reais('10,00')))
+                : static fn () => $phpay->findPayment('fake-id');
+
+            $check(
+                sprintf('%s: %s %s', $label, $capability->label(), $declared ? 'declara a capacidade' : 'recusa a capacidade'),
+                function () use ($gateway, $declared, $contrato, $chamada, $ensure, $expect): void {
+                    if (!$declared) {
+                        $expect(NotImplementedException::class, $chamada);
+
+                        return;
+                    }
+
+                    $ensure($gateway instanceof $contrato, sprintf('deveria implementar %s', $contrato));
                 }
             );
 
