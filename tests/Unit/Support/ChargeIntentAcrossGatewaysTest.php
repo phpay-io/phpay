@@ -140,9 +140,9 @@ it('declara só o que createCharge() aceita hoje', function (string $gateway, ar
     expect(PHPay::make($gateway, $config)->supportedMethods())->toBe($metodos);
 })->with([
     ['asaas', ['token' => 't'], [Method::PIX, Method::BOLETO]],
-    ['woovi', ['appId'             => 'a'], [Method::PIX]],
+    ['woovi', ['appId' => 'a'], [Method::PIX]],
     ['mercadopago', ['accessToken' => 'TEST-1'], [Method::PIX]],
-    ['efi', ['clientId'            => 'i', 'clientSecret' => 's'], [Method::BOLETO]],
-    ['cielo', ['merchantId'        => 'i', 'merchantKey' => 'k'], [Method::PIX, Method::CREDIT_CARD]],
-    ['rede', ['affiliation'        => 'pv', 'secret' => 's'], [Method::CREDIT_CARD]],
+    ['efi', ['clientId' => 'i', 'clientSecret' => 's'], [Method::BOLETO]],
+    ['cielo', ['merchantId' => 'i', 'merchantKey' => 'k'], [Method::PIX, Method::CREDIT_CARD]],
+    ['rede', ['affiliation' => 'pv', 'secret' => 's'], [Method::CREDIT_CARD]],
 ])->group('support');
