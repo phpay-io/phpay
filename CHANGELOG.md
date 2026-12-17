@@ -10,6 +10,15 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
 
 ## [Não lançado]
 
+## [2.10.0] - 2026-12-17
+
+[Release](https://github.com/phpay-io/phpay/releases/tag/v2.10.0) ·
+**A cobrança volta no mesmo formato, de qualquer um dos dez.** O `Payment` é a
+volta do `ChargeIntent`: status, valor, copia e cola, linha digitável, link e
+expiração lidos do jeito de cada gateway, e nada lança depois que a cobrança
+existe. Só entraram métodos e interfaces novos; nenhuma assinatura existente
+mudou.
+
 ### Adicionado
 
 - **Resposta portável: `Payment`, `createPayment()` e `findPayment()`** (#196).
@@ -784,7 +793,8 @@ Primeira versão publicada no Packagist, sob licença MIT.
 - Exemplos manuais em `examples/`, contra o sandbox de cada gateway ([#23],
   [#25], [#42]).
 
-[Não lançado]: https://github.com/phpay-io/phpay/compare/v2.9.0...develop
+[Não lançado]: https://github.com/phpay-io/phpay/compare/v2.10.0...develop
+[2.10.0]: https://github.com/phpay-io/phpay/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/phpay-io/phpay/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/phpay-io/phpay/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/phpay-io/phpay/compare/v2.6.0...v2.7.0
