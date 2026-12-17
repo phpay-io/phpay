@@ -10,6 +10,14 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
 
 ## [Não lançado]
 
+## [2.11.0] - 2026-12-17
+
+[Release](https://github.com/phpay-io/phpay/releases/tag/v2.11.0) ·
+**Receber um webhook virou uma chamada só.** O `inbound()` verifica a
+assinatura, lê o evento e consulta a cobrança, nessa ordem e do jeito de cada
+gateway, e marca a notificação repetida sem guardar estado no núcleo. Só
+entraram métodos e interfaces novos; nenhuma assinatura existente mudou.
+
 ### Adicionado
 
 - **Webhook ponta a ponta: `inbound()`** (#197). Receber uma notificação eram
@@ -826,7 +834,8 @@ Primeira versão publicada no Packagist, sob licença MIT.
 - Exemplos manuais em `examples/`, contra o sandbox de cada gateway ([#23],
   [#25], [#42]).
 
-[Não lançado]: https://github.com/phpay-io/phpay/compare/v2.10.0...develop
+[Não lançado]: https://github.com/phpay-io/phpay/compare/v2.11.0...develop
+[2.11.0]: https://github.com/phpay-io/phpay/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/phpay-io/phpay/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/phpay-io/phpay/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/phpay-io/phpay/compare/v2.7.0...v2.8.0
