@@ -21,6 +21,7 @@ enum Capability: string
     case CHARGE_INTENTS    = 'charge-intents';
     case PAYMENTS          = 'payments';
     case PAYMENT_LOOKUP    = 'payment-lookup';
+    case EVENT_LOOKUP      = 'event-lookup';
 
     /**
      * interface that declares this capability.
@@ -41,6 +42,7 @@ enum Capability: string
             self::CHARGE_INTENTS    => SupportsChargeIntents::class,
             self::PAYMENTS          => SupportsPayments::class,
             self::PAYMENT_LOOKUP    => SupportsPaymentLookup::class,
+            self::EVENT_LOOKUP      => SupportsEventLookup::class,
         };
     }
 
@@ -63,6 +65,7 @@ enum Capability: string
             self::CHARGE_INTENTS    => 'cobrança portável',
             self::PAYMENTS          => 'resposta portável',
             self::PAYMENT_LOOKUP    => 'consulta de cobrança',
+            self::EVENT_LOOKUP      => 'consulta do evento',
         };
     }
 

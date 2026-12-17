@@ -89,24 +89,25 @@ nos dez e, para cair de um gateway para outro sem cobrar duas vezes,
 ## Gateways suportados
 
 <!-- capacidades:inicio -->
-| Gateway | Clientes | Cobranças | Estornos | Webhooks | Chaves Pix | Assinaturas | Assinatura de webhook | Leitura de webhook | Cobrança portável | Resposta portável | Consulta de cobrança |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Asaas** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Woovi/OpenPix** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Efí** | — | ✅ | — | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **Mercado Pago** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **PagBank** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Pagar.me** | ✅ | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **Cielo** | — | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **Rede** | — | ✅ | ✅ | — | — | — | — | — | ✅ | ✅ | — |
-| **AbacatePay** | ✅ | ✅ | — | — | — | — | ✅ | — | ✅ | ✅ | — |
-| **Inter** | — | ✅ | — | ✅ | — | — | — | ✅ | ✅ | ✅ | ✅ |
+| Gateway | Clientes | Cobranças | Estornos | Webhooks | Chaves Pix | Assinaturas | Assinatura de webhook | Leitura de webhook | Cobrança portável | Resposta portável | Consulta de cobrança | Consulta do evento |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Asaas** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Woovi/OpenPix** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Efí** | — | ✅ | — | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Mercado Pago** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **PagBank** | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Pagar.me** | ✅ | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Cielo** | — | ✅ | ✅ | — | — | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Rede** | — | ✅ | ✅ | — | — | — | — | — | ✅ | ✅ | — | — |
+| **AbacatePay** | ✅ | ✅ | — | — | — | — | ✅ | — | ✅ | ✅ | — | — |
+| **Inter** | — | ✅ | — | ✅ | — | — | — | ✅ | ✅ | ✅ | ✅ | ✅ |
 <!-- capacidades:fim -->
 
 As interfaces correspondentes são `SupportsCustomers`, `SupportsCharges`,
 `SupportsRefunds`, `SupportsSubscriptions`, `SupportsWebhooks`,
 `SupportsWebhookSignature`, `SupportsWebhookEvents`, `SupportsPixKeys`,
-`SupportsChargeIntents`, `SupportsPayments` e `SupportsPaymentLookup`.
+`SupportsChargeIntents`, `SupportsPayments`, `SupportsPaymentLookup` e
+`SupportsEventLookup`.
 
 Quatro colunas merecem explicação, porque a ausência de ✅ **não** quer dizer que
 o gateway não aceita Pix, não manda webhook, não devolve dinheiro ou não assina
@@ -226,6 +227,7 @@ específico dele.
 | [Valores monetários](docs/valores-monetarios.md) | `Money`, porque reais e centavos não se misturam |
 | [Status de pagamento](docs/status-de-pagamento.md) | `PaymentStatus`, porque "paga" tem dez grafias entre os gateways |
 | [Verificando o webhook que chega](docs/webhooks.md) | provar que a notificação veio do gateway |
+| [Webhook ponta a ponta](docs/webhook-ponta-a-ponta.md) | verificar, ler e consultar numa entrada só, com deduplicação |
 | [Certificado e mTLS](docs/mtls.md) | um `.p12` ou um par `.crt` + `.key`, que é como os PSPs de Pix entregam |
 | [QR Code estático](docs/qr-code-estatico.md) | compor o BR Code de uma chave Pix localmente, que é como o padrão manda |
 
@@ -318,7 +320,10 @@ Dois pontos merecem auditoria de quem vem da v1:
 A **leitura de webhook** (`webhookEvents()`) fica em oito gateways: Asaas,
 Woovi, Pagar.me, PagBank, Efí, Mercado Pago, Cielo e Inter. Rede e AbacatePay
 ficam fora porque o formato de notificação das duas não está confirmado —
-detalhes em [docs/webhooks.md](docs/webhooks.md).
+detalhes em [docs/webhooks.md](docs/webhooks.md). Nos mesmos oito, a
+**consulta do evento** (`lookupEvent()`) sabe qual cobrança cada notificação
+descreve, e `inbound()` verifica, lê e consulta numa entrada só — ver
+[Webhook ponta a ponta](docs/webhook-ponta-a-ponta.md).
 
 O estorno da **Efí** é a devolução Pix, alcançável em `pixCharge()->refund()`: a
 API dela exige o valor e endereça pelo `endToEndId`, então fica fora da

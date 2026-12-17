@@ -126,6 +126,7 @@ final class InterWebhookEventRequest
             status: PaymentStatus::PAID,
             occurredAt: EventRequest::date($entry['horario'] ?? null),
             payload: $body,
+            id: EventRequest::id($entry['endToEndId'] ?? null),
         );
     }
 
@@ -163,6 +164,26 @@ final class InterWebhookEventRequest
                 : null,
             occurredAt: EventRequest::date($horario['solicitacao'] ?? null),
             payload: $body,
+            id: self::refundKey($refund, $raw),
         );
+    }
+
+    /**
+     * what identifies one notification of a return.
+     *
+     * **the status is part of it**: the same return is notified while in
+     * progress and again when done, with the same `rtrId`. Keyed by the id
+     * alone, the second would be taken for a resend and the return that
+     * finished would be lost.
+     *
+     * @param array<mixed> $refund
+     * @param string|null $status
+     * @return string|null
+     */
+    private static function refundKey(array $refund, ?string $status): ?string
+    {
+        $id = EventRequest::id($refund['rtrId'] ?? null) ?? EventRequest::id($refund['id'] ?? null);
+
+        return $id === null ? null : $id . ':' . ($status ?? '');
     }
 }

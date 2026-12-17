@@ -11,7 +11,7 @@ use PHPay\Inter\Resources\Authorization\Authorization;
 use PHPay\Inter\Resources\Charge\Charge;
 use PHPay\Inter\Resources\Webhook\Webhook;
 use PHPay\Support\{ChargeIntent, Method, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest, EventType};
 
 /**
  * Banco Inter — the first bank here, and the first gateway whose token is
@@ -378,5 +378,36 @@ class InterGateway implements InterGatewayInterface
         return is_numeric($lifetime)
             ? time() + (int) $lifetime - self::EXPIRY_MARGIN
             : PHP_INT_MAX;
+    }
+
+    /**
+     * the Pix charge an Inter event is about.
+     *
+     * only a Pix received against a charge has a txid to look up. A Pix
+     * received with no charge (only the `endToEndId`) and a refund answer
+     * null: the refund is addressed by `endToEndId` and its own id, not by
+     * the charge.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $txid = $event->type === EventType::PAID ? $event->resourceId : null;
+
+        if ($txid === null) {
+            return null;
+        }
+
+        $entries = array_is_list($event->payload) ? $event->payload : $event->get('pix', []);
+
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            if (is_array($entry) && EventRequest::id($entry['txid'] ?? null) === $txid) {
+                return $this->findPayment($txid);
+            }
+        }
+
+        return null;
     }
 }

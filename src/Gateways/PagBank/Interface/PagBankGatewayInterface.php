@@ -2,7 +2,7 @@
 
 namespace PHPay\PagBank\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPaymentLookup, SupportsPayments, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsEventLookup, SupportsPaymentLookup, SupportsPayments, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature};
 use PHPay\PagBank\Resources\Charge\Charge;
 use PHPay\PagBank\Resources\Customer\Customer;
 use PHPay\PagBank\Resources\Subscription\Subscription;
@@ -28,7 +28,8 @@ interface PagBankGatewayInterface extends
     SupportsRefunds,
     SupportsSubscriptions,
     SupportsWebhookSignature,
-    SupportsWebhookEvents
+    SupportsWebhookEvents,
+    SupportsEventLookup
 {
     /**
      * get resource customer from gateway.

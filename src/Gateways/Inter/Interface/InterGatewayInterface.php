@@ -2,7 +2,7 @@
 
 namespace PHPay\Inter\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsPaymentLookup, SupportsPayments, SupportsWebhookEvents, SupportsWebhooks};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsEventLookup, SupportsPaymentLookup, SupportsPayments, SupportsWebhookEvents, SupportsWebhooks};
 use PHPay\Inter\Resources\Charge\Charge;
 use PHPay\Inter\Resources\Webhook\Webhook;
 
@@ -31,7 +31,8 @@ interface InterGatewayInterface extends
     SupportsPayments,
     SupportsPaymentLookup,
     SupportsWebhooks,
-    SupportsWebhookEvents
+    SupportsWebhookEvents,
+    SupportsEventLookup
 {
     /**
      * get the access token, authorizing on first use and again once it expires

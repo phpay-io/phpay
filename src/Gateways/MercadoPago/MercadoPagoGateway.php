@@ -12,7 +12,7 @@ use PHPay\MercadoPago\Resources\Customer\Customer;
 use PHPay\MercadoPago\Resources\Subscription\Subscription;
 use PHPay\MercadoPago\Resources\WebhookSignature\WebhookSignature;
 use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 
 class MercadoPagoGateway implements MercadoPagoGatewayInterface
 {
@@ -196,5 +196,26 @@ class MercadoPagoGateway implements MercadoPagoGatewayInterface
     public function findPayment(string $id): Payment
     {
         return MercadoPagoPaymentRequest::fromResponse($this->charge()->find($id));
+    }
+
+    /**
+     * the payment a Mercado Pago event is about.
+     *
+     * `data.id` is a payment only when the topic is: Mercado Pago notifies
+     * merchant orders, subscriptions and chargebacks through the same
+     * endpoint, with an id `v1/payments` does not know. Those answer null.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $payment = $event->get('type') === 'payment'
+            || str_starts_with($event->rawType ?? '', 'payment.');
+
+        $id = $payment ? EventRequest::id($event->get('data.id')) : null;
+
+        return $id === null ? null : $this->findPayment($id);
     }
 }

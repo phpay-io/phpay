@@ -87,6 +87,7 @@ it('declara as capacidades das duas APIs, menos clientes', function () {
         Capability::CHARGE_INTENTS,
         Capability::PAYMENTS,
         Capability::PAYMENT_LOOKUP,
+        Capability::EVENT_LOOKUP,
     ]);
 })->group('efi');
 
@@ -95,7 +96,7 @@ it('avisa pela facade que a efí não tem clientes', function () {
 
     expect($phpay->supports(Capability::CUSTOMERS))->toBeFalse()
         ->and(fn () => $phpay->customer())
-        ->toThrow(NotImplementedException::class, 'Capacidades disponíveis: cobranças, webhooks, chaves Pix, assinaturas, leitura de webhook, cobrança portável, resposta portável, consulta de cobrança.');
+        ->toThrow(NotImplementedException::class, 'Capacidades disponíveis: cobranças, webhooks, chaves Pix, assinaturas, leitura de webhook, cobrança portável, resposta portável, consulta de cobrança, consulta do evento.');
 })->group('efi');
 
 it('monta o payload de pessoa física na cobrança', function () {

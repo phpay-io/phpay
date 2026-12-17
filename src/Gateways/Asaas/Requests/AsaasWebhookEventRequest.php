@@ -34,6 +34,7 @@ final class AsaasWebhookEventRequest
             status: InvoiceStatusEnum::of(is_string($payment['status'] ?? null) ? $payment['status'] : null),
             occurredAt: EventRequest::date($body['dateCreated'] ?? null),
             payload: $body,
+            id: EventRequest::id($body['id'] ?? null),
         )];
     }
 }

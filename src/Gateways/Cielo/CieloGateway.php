@@ -10,7 +10,7 @@ use PHPay\Cielo\Resources\Subscription\Subscription;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
 use PHPay\Support\{Card, ChargeIntent, Method, Money, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 
 class CieloGateway implements CieloGatewayInterface
 {
@@ -189,5 +189,23 @@ class CieloGateway implements CieloGatewayInterface
     public function findPayment(string $id): Payment
     {
         return CieloPaymentRequest::fromResponse($this->charge()->find($id));
+    }
+
+    /**
+     * the sale a Cielo notification is about.
+     *
+     * only by `PaymentId`. A notification that carries just the
+     * `RecurrentPaymentId` is about the recurrence, not a sale, and answers
+     * null.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $id = EventRequest::id($event->get('PaymentId'));
+
+        return $id === null ? null : $this->findPayment($id);
     }
 }

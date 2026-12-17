@@ -21,6 +21,7 @@ it('declara clientes, cobranças, estornos, assinaturas e verificação de assin
         Capability::CHARGE_INTENTS,
         Capability::PAYMENTS,
         Capability::PAYMENT_LOOKUP,
+        Capability::EVENT_LOOKUP,
     ]);
 })->group('pagbank');
 

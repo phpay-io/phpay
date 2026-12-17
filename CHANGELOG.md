@@ -10,6 +10,39 @@ O de-para completo da v1 para a v2, quebra por quebra, está no
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Webhook ponta a ponta: `inbound()`** (#197). Receber uma notificação eram
+  três chamadas costuradas à mão — verificar, ler e consultar — e a ordem entre
+  elas ficava com quem integrava. `inbound($corpo, $headers)` faz as três, nessa
+  ordem, e devolve `Received` com o evento, a cobrança consultada e `status()`.
+  Nada é lido nem consultado antes de provar a origem.
+- **Gateway que não assina não passa calado.** Na Efí, no Inter, na Cielo e no
+  Pagar.me, `receive()` recusa até alguém dizer por que confia na origem, com
+  `trustedBecause('mTLS no nginx')`. Num gateway que assina é o contrário: ali
+  só `withSecret()` serve.
+- **`SignatureMismatchException`**, uma `ValidationException` com código 401,
+  para o endpoint distinguir notificação forjada de integração mal configurada.
+- **Consulta do evento: `lookupEvent()` e `SupportsEventLookup`**
+  (`Capability::EVENT_LOOKUP`, nos oito que leem webhook). "Consultar" não é
+  `findPayment($evento->resourceId)`: no PagBank a consulta é pelo pedido, no
+  Pagar.me pelo pedido da cobrança, no Mercado Pago só quando o tópico é
+  pagamento, e na Efí de Cobranças o token é trocado antes em
+  `GET /v1/notification/{token}`, que a biblioteca passou a chamar
+  (`charge()->notification()`).
+- **Deduplicação sem estado no núcleo.** `Event` ganhou `id` e `key()`, o id da
+  notificação onde o gateway manda um. Com `dedupeWith(SeenEvents)`, a
+  notificação repetida volta marcada e não é consultada; `handle()` só a lembra
+  depois que o handler terminou, para o reenvio passar se o handler falhar.
+
+### Corrigido
+
+- **A Efí manda o token de Cobranças como formulário**, não como JSON, e
+  `webhookEvents()` recusava esse corpo. Os dois são lidos agora.
+- O PHPDoc de `Event::requiresLookup()` citava a Rede, que não lê webhook, e
+  sugeria `charge()->find($evento->resourceId)`, que consulta o id errado em
+  três gateways.
+
 ## [2.10.0] - 2026-12-17
 
 [Release](https://github.com/phpay-io/phpay/releases/tag/v2.10.0) ·

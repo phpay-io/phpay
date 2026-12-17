@@ -15,7 +15,7 @@ use PHPay\Efi\Resources\Webhook\Webhook;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\{Certificate, MasksCredentials};
 use PHPay\Support\{ChargeIntent, Method, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 
 class EfiGateway implements EfiGatewayInterface
 {
@@ -359,5 +359,43 @@ class EfiGateway implements EfiGatewayInterface
     public function findPayment(string $id): Payment
     {
         return EfiPaymentRequest::fromResponse($this->charge()->find($id));
+    }
+
+    /**
+     * the boleto an Efí Cobranças notification is about.
+     *
+     * the token is exchanged in `GET v1/notification/{token}`, which answers
+     * the transaction's changes oldest first; the charge is the one of the
+     * **latest** change that names one. A carnê notification can carry several
+     * installments at once, and this answers only the latest — walk
+     * `charge()->notification()` for the rest.
+     *
+     * the Pix API is a different one: `findPayment()` here reads Cobranças,
+     * so a Pix event answers null. Read it with `pixCharge()->find()`.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $token = EventRequest::id($event->get('notification'));
+
+        if ($token === null) {
+            return null;
+        }
+
+        $changes = $this->charge()->notification($token)['data'] ?? null;
+
+        foreach (array_reverse(is_array($changes) ? $changes : []) as $change) {
+            $identifiers = is_array($change) && is_array($change['identifiers'] ?? null) ? $change['identifiers'] : [];
+            $id          = EventRequest::id($identifiers['charge_id'] ?? null);
+
+            if ($id !== null) {
+                return $this->findPayment($id);
+            }
+        }
+
+        return null;
     }
 }

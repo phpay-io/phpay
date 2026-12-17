@@ -2,7 +2,8 @@
 
 Receber notificação tem duas perguntas, e elas falham separadamente: **quem
 mandou** e **o que foi dito**. `webhookSignature()` responde a primeira,
-`webhookEvents()` a segunda.
+`webhookEvents()` a segunda. Para as duas de uma vez, e a consulta quando a
+notificação não traz o estado, use [`inbound()`](webhook-ponta-a-ponta.md).
 
 Cadastrar o endpoint é metade do caminho. A outra é provar que a notificação
 veio do gateway: sem isso, quem descobrir a URL confirma uma cobrança. Cada
@@ -111,12 +112,17 @@ Quatro gateways notificam que *algo* mudou e nada mais. Nesses, `status` é
 `null` e `requiresLookup()` é `true`:
 
 ```php
-foreach ($gateway->webhookEvents($corpo) as $evento) {
+foreach ($phpay->webhookEvents($corpo) as $evento) {
     $status = $evento->requiresLookup()
-        ? InvoiceStatusEnum::of($phpay->charge()->find($evento->resourceId)['status'])
+        ? $phpay->lookupEvent($evento)?->status
         : $evento->status;
 }
 ```
+
+A consulta é `lookupEvent()`, e não `charge()->find($evento->resourceId)`:
+na Efí de Cobranças o `resourceId` é um token a trocar, na Cielo pode ser a
+recorrência, e no Mercado Pago só é pagamento quando o tópico é. A
+[entrada única](webhook-ponta-a-ponta.md) verifica, lê e consulta numa chamada.
 
 Isso **não** é falha da leitura: é o que o gateway manda. Responder
 `PaymentStatus::UNKNOWN` ali leria como estado que veio no corpo.

@@ -218,6 +218,22 @@ class Charge implements ChargeInterface
     }
 
     /**
+     * the history of changes behind a notification token.
+     *
+     * the Cobranças webhook sends only a token; this is where it becomes the
+     * transaction's changes, oldest first. Efí counts a notification as
+     * delivered only once this is called.
+     *
+     * @param string $token the `notification` field of the webhook
+     * @return array<mixed>
+     * @see https://dev.efipay.com.br/docs/api-cobrancas/notificacoes
+     */
+    public function notification(string $token): array
+    {
+        return $this->get('v1/notification/' . rawurlencode($token));
+    }
+
+    /**
      * create charge
      *
      * @return array<mixed>
