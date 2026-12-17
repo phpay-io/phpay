@@ -21,6 +21,7 @@ it('declara clientes, cobranças, estornos, assinaturas e leitura de webhook', f
         Capability::CHARGE_INTENTS,
         Capability::PAYMENTS,
         Capability::PAYMENT_LOOKUP,
+        Capability::EVENT_LOOKUP,
     ]);
 })->group('pagarme');
 

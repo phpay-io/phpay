@@ -2,10 +2,10 @@
 
 namespace PHPay;
 
-use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature, SupportsWebhooks};
+use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsEventLookup, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature, SupportsWebhooks};
 use PHPay\Exceptions\{ApiException, NotImplementedException, ValidationException};
 use PHPay\Support\{ChargeIntent, Customer as CustomerData, Gateway, Method, Money, Payment};
-use PHPay\Webhooks\{Event, VerifiesSignature};
+use PHPay\Webhooks\{Event, Inbound, VerifiesSignature};
 
 /**
  * entry point of the library.
@@ -313,6 +313,52 @@ class PHPay implements GatewayInterface
         }
 
         return $gateway->webhookEvents($payload);
+    }
+
+    /**
+     * one entry for a notification: verify, read, then look up.
+     *
+     * the raw body, as it arrived — the signature is computed over it, so it
+     * cannot be the decoded array. Configure the trust and receive:
+     *
+     * ```php
+     * $recebidos = $phpay->inbound(file_get_contents('php://input'), getallheaders())
+     *     ->withSecret($segredo)
+     *     ->receive();
+     * ```
+     *
+     * @param string $payload the raw body
+     * @param array<mixed> $headers the request headers
+     * @return Inbound
+     * @throws NotImplementedException
+     */
+    public function inbound(string $payload, array $headers = []): Inbound
+    {
+        $gateway = $this->gateway;
+
+        if (!$gateway instanceof SupportsWebhookEvents) {
+            throw NotImplementedException::forCapability($gateway, Capability::WEBHOOK_EVENTS);
+        }
+
+        return new Inbound($gateway, $payload, $headers);
+    }
+
+    /**
+     * the current state of the charge an event is about.
+     *
+     * @param Event $event
+     * @return Payment|null null when the event is not about a charge the lookup reaches
+     * @throws NotImplementedException|ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $gateway = $this->gateway;
+
+        if (!$gateway instanceof SupportsEventLookup) {
+            throw NotImplementedException::forCapability($gateway, Capability::EVENT_LOOKUP);
+        }
+
+        return $gateway->lookupEvent($event);
     }
 
     /**

@@ -36,6 +36,7 @@ final class MercadoPagoWebhookEventRequest
             status: null,
             occurredAt: EventRequest::date($body['date_created'] ?? null),
             payload: $body,
+            id: EventRequest::id($body['id'] ?? null),
         )];
     }
 

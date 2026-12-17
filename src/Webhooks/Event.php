@@ -30,6 +30,8 @@ final class Event
      *                                   carry a state — see requiresLookup()
      * @param DateTimeImmutable|null $occurredAt when the gateway reports it
      * @param array<mixed> $payload the decoded body, untouched
+     * @param string|null $id id of the notification itself, stable across
+     *                        resends, when the gateway sends one — see key()
      */
     public function __construct(
         public readonly string $gateway,
@@ -39,23 +41,30 @@ final class Event
         public readonly ?PaymentStatus $status = null,
         public readonly ?DateTimeImmutable $occurredAt = null,
         public readonly array $payload = [],
+        public readonly ?string $id = null,
     ) {
     }
 
     /**
      * whether the state has to be fetched from the gateway.
      *
-     * **`true` is not a failure.** Mercado Pago, Cielo, Rede and the Efí
-     * Cobranças API notify that *something* changed on a resource and nothing
-     * more; the state is only reachable by asking. Answering
-     * `PaymentStatus::UNKNOWN` instead would read like a state that was
-     * actually sent, which is worse than saying nothing:
+     * **`true` is not a failure.** Mercado Pago, Cielo and the Efí Cobranças
+     * API notify that *something* changed on a resource and nothing more; the
+     * state is only reachable by asking. Answering `PaymentStatus::UNKNOWN`
+     * instead would read like a state that was actually sent, which is worse
+     * than saying nothing.
+     *
+     * **`resourceId` is not always something `find()` accepts**: in the Efí
+     * Cobranças API it is a notification token, and in Cielo it can be a
+     * recurrence. Asking is the gateway's job, so ask it:
      *
      * ```php
      * if ($evento->requiresLookup()) {
-     *     $cobranca = $phpay->charge()->find($evento->resourceId);
+     *     $pagamento = $phpay->lookupEvent($evento);
      * }
      * ```
+     *
+     * or let `inbound()` verify, read and ask in one go.
      *
      * @return bool
      */
@@ -72,6 +81,22 @@ final class Event
     public function hasStatus(): bool
     {
         return $this->status !== null;
+    }
+
+    /**
+     * what identifies this notification across resends, or null.
+     *
+     * gateways resend a notification until they get a 2xx, and handling it
+     * twice releases the order twice. Deduplicating needs an id for the
+     * *notification*, not for the resource: one charge gets several events.
+     * Where the gateway sends none (Woovi, PagBank, Cielo) this is null, and
+     * nothing claims to deduplicate it.
+     *
+     * @return string|null `<gateway>:<id>`, so two gateways never collide
+     */
+    public function key(): ?string
+    {
+        return $this->id === null ? null : "{$this->gateway}:{$this->id}";
     }
 
     /**

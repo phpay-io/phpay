@@ -18,6 +18,7 @@ it('declara cobranças, estornos, assinaturas e leitura de webhook', function ()
         Capability::CHARGE_INTENTS,
         Capability::PAYMENTS,
         Capability::PAYMENT_LOOKUP,
+        Capability::EVENT_LOOKUP,
     ]);
 })->group('cielo');
 

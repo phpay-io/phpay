@@ -12,7 +12,7 @@ use PHPay\PagarMe\Resources\Customer\Customer;
 use PHPay\PagarMe\Resources\Subscription\Subscription;
 use PHPay\PagarMe\Resources\WebhookDelivery\WebhookDelivery;
 use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 
 class PagarMeGateway implements PagarMeGatewayInterface
 {
@@ -206,5 +206,29 @@ class PagarMeGateway implements PagarMeGatewayInterface
     public function findPayment(string $id): Payment
     {
         return PagarMePaymentRequest::fromResponse($this->charge()->find($id));
+    }
+
+    /**
+     * the order a Pagar.me event is about.
+     *
+     * `findPayment()` reads the **order**. On `order.*` the `data` is the
+     * order; on `charge.*` it is a charge, and the order is `data.order.id`.
+     * Other resources — a chargeback, a recipient — answer null.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $type = $event->rawType ?? '';
+
+        $id = match (true) {
+            str_starts_with($type, 'order.')  => EventRequest::id($event->get('data.id')),
+            str_starts_with($type, 'charge.') => EventRequest::id($event->get('data.order.id')),
+            default                           => null,
+        };
+
+        return $id === null ? null : $this->findPayment($id);
     }
 }

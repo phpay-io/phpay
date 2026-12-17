@@ -31,7 +31,7 @@ it('responde supports() e capabilities() pela facade', function () {
     $efi   = PHPay::gateway(new EfiGateway('id', 'secret', true, mockClient([])));
 
     expect($asaas->supports(Capability::PIX_KEYS))->toBeTrue()
-        ->and($asaas->capabilities())->toHaveCount(11)
+        ->and($asaas->capabilities())->toHaveCount(12)
         ->and($efi->supports(Capability::PIX_KEYS))->toBeTrue()
         ->and($efi->supports(Capability::CUSTOMERS))->toBeFalse()
         ->and($efi->capabilities())->toBe([
@@ -43,6 +43,7 @@ it('responde supports() e capabilities() pela facade', function () {
             Capability::CHARGE_INTENTS,
             Capability::PAYMENTS,
             Capability::PAYMENT_LOOKUP,
+            Capability::EVENT_LOOKUP,
         ]);
 })->group('phpay');
 

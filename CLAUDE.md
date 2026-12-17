@@ -39,7 +39,7 @@ Regras que valem para todo código novo:
   recurso é uma interface em `src/Contracts/` (`SupportsCustomers`, `SupportsCharges`,
   `SupportsRefunds`, `SupportsWebhooks`, `SupportsPixKeys`, `SupportsSubscriptions`,
   `SupportsWebhookSignature`, `SupportsWebhookEvents`, `SupportsChargeIntents`,
-  `SupportsPayments`, `SupportsPaymentLookup`) que o gateway
+  `SupportsPayments`, `SupportsPaymentLookup`, `SupportsEventLookup`) que o gateway
   implementa se — e só se — oferecer aquele recurso. **Nunca** declare um recurso para
   depois lançar de dentro dele.
 - **Recurso novo = interface nova + case na enum `Capability` + método guardado na
@@ -91,6 +91,7 @@ exceção, e todas implementam `PHPay\Exceptions\PHPayException`:
 | `ValidationException` | `InvalidArgumentException` | payload inválido, antes de qualquer HTTP |
 | `ApiException` | `RuntimeException` | gateway recusou ou está inacessível |
 | `NotImplementedException` | `BadMethodCallException` | recurso não suportado pelo gateway |
+| `SignatureMismatchException` | `ValidationException` | assinatura de webhook não confere, em `inbound()` (código 401) |
 
 `ApiException` carrega `getStatusCode()`, `getResponse()`, `getGateway()` e
 `isConnectionError()` (status `0` = nem chegou ao gateway). Construa sempre via
@@ -582,6 +583,53 @@ o contrário.
   alerta de fraude). O 25 é "cancelada **ou** estornada parcialmente" e o 6 é boleto
   pago a menor, que o vocabulário de evento não cobre — os dois ficam `UPDATED`, em
   vez de escolher e errar metade das vezes.
+
+## Webhook ponta a ponta
+
+Use **`inbound()`**. Receber era `verify()`, `webhookEvents()` e uma consulta que
+muda por gateway, costurados à mão e na ordem que quem integrava escolhesse.
+
+- **A ordem é fixa: verifica, lê, consulta.** Consultar antes de verificar deixaria
+  notificação forjada gastar chamada no gateway — no Inter, de um orçamento de cinco
+  tokens por minuto. Assinatura que não bate levanta `SignatureMismatchException`
+  (`ValidationException`, código 401) antes de qualquer leitura, porque aqui não há
+  um `bool` para devolver: a entrada segue adiante.
+- **Gateway que não assina recusa sem `trustedBecause()`.** É a regra de não existir
+  verificador que devolve `true` por não ter o que checar, levada para a entrada. O
+  contrário também levanta: `trustedBecause()` num gateway que assina, e
+  `withSecret()` num que não assina. As duas chaves revelam mal-entendido, como o
+  `sandbox` no registry.
+- **O corpo é `string`.** A assinatura é sobre o cru; aceitar array convidaria a
+  reserializar.
+- **Consultar é capacidade, não `findPayment($evento->resourceId)`**:
+  `SupportsEventLookup::lookupEvent(Event): ?Payment`, nos oito que leem webhook, com
+  teste exigindo que as duas capacidades andem juntas. O `resourceId` engana em
+  metade deles — no PagBank o evento é por cobrança e a consulta é pelo `id` do
+  pedido no corpo; no Pagar.me `charge.*` consulta `data.order.id` (está no código
+  oficial deles, não na referência); no Mercado Pago só o tópico `payment`; na Cielo
+  só o `PaymentId`, nunca o `RecurrentPaymentId`; na Efí de Cobranças o token passa
+  por `GET v1/notification/{token}` e vale a cobrança da **última** mudança; na Efí
+  Pix devolve `null`, porque o `findPayment()` dela é o boleto.
+- **`null` é resposta.** O evento é sobre o que a consulta portável não alcança
+  (devolução, `merchant_order`, recorrência). `Received::status()` fica `null` e quem
+  integra trata como não pago. Consulta que falha **levanta**: é leitura, e o erro faz
+  o gateway reenviar.
+- **`inbound()` só consulta sem estado e sem duplicata.** `lookupEvent()` consulta
+  sempre, para quem quer o estado atual.
+- **Deduplicação pela chave da notificação, nunca do recurso**: `Event::$id` e
+  `key()` (`<gateway>:<id>`). Asaas `id` (mantido no reenvio, documentado), Pagar.me
+  `id` do hook, Mercado Pago `id` (o reenvio manter não está documentado), Woovi
+  `correlationID:event` (recomendação dela), Efí Pix e Inter `endToEndId`.
+  **Devolução leva o status na chave**: em processamento e concluída chegam com o
+  mesmo `rtrId`, e sem o status a concluída passaria por reenvio. **O token da Efí
+  de Cobranças não é chave**: ele é o mesmo no ciclo inteiro da transação. PagBank e
+  Cielo não mandam id, e a lib não deriva um do conteúdo — o erro de cada escolha
+  tem que ser deixar de deduplicar, nunca descartar notificação nova.
+- **`SeenEvents` é da aplicação**, com `has()` e `remember()`, sem `psr/simple-cache`:
+  o núcleo é sem estado. `handle()` só chama `remember()` **depois** do handler; se
+  ele lança, o reenvio passa. Não mova o `remember()` para dentro do `receive()`.
+- A Efí posta o token como **formulário** (`notification=...`), e o leitor aceita os
+  dois; corpo não-JSON sem `notification` continua recusado.
 
 ## Assinatura de webhook
 

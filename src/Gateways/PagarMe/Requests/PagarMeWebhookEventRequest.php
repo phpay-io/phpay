@@ -34,6 +34,7 @@ final class PagarMeWebhookEventRequest
             status: ChargeStatusEnum::of(is_string($data['status'] ?? null) ? $data['status'] : null),
             occurredAt: EventRequest::date($body['created_at'] ?? $data['updated_at'] ?? null),
             payload: $body,
+            id: EventRequest::id($body['id'] ?? null),
         )];
     }
 }

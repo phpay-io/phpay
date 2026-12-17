@@ -12,7 +12,7 @@ use PHPay\PagBank\Resources\Customer\Customer;
 use PHPay\PagBank\Resources\Subscription\Subscription;
 use PHPay\PagBank\Resources\WebhookSignature\WebhookSignature;
 use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 
 class PagBankGateway implements PagBankGatewayInterface
 {
@@ -185,5 +185,23 @@ class PagBankGateway implements PagBankGatewayInterface
     public function findPayment(string $id): Payment
     {
         return PagBankPaymentRequest::fromResponse($this->charge()->find($id));
+    }
+
+    /**
+     * the order a PagBank event is about.
+     *
+     * the event is per charge (`CHAR_…`), but the notification body is the
+     * order, and `findPayment()` reads the order — so the lookup is by the
+     * body's `id` (`ORDE_…`), never by the event's `resourceId`.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $id = EventRequest::id($event->get('id'));
+
+        return $id === null ? null : $this->findPayment($id);
     }
 }

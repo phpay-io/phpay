@@ -2,7 +2,7 @@
 
 namespace PHPay\Efi\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhooks};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsEventLookup, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhooks};
 use PHPay\Efi\Resources\Charge\Charge;
 use PHPay\Efi\Resources\Pix\Pix;
 use PHPay\Efi\Resources\PixCharge\PixCharge;
@@ -27,7 +27,8 @@ interface EfiGatewayInterface extends
     SupportsWebhooks,
     SupportsPixKeys,
     SupportsSubscriptions,
-    SupportsWebhookEvents
+    SupportsWebhookEvents,
+    SupportsEventLookup
 {
     /**
      * get token of the Cobranças API

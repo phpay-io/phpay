@@ -34,7 +34,7 @@ use PHPay\Asaas\AsaasGateway;
 use PHPay\Asaas\Enums\InvoiceStatusEnum;
 use PHPay\Cielo\CieloGateway;
 use PHPay\Cielo\Enums\SaleStatusEnum;
-use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsPaymentLookup, SupportsPayments, SupportsRefunds};
+use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsEventLookup, SupportsPaymentLookup, SupportsPayments, SupportsRefunds, SupportsWebhookEvents};
 use PHPay\Efi\EfiGateway;
 use PHPay\Efi\Enums\{ChargeStatusEnum as EfiChargeStatusEnum, PixChargeStatusEnum};
 use PHPay\Efi\Resources\Charge\Charge as EfiCharge;
@@ -308,6 +308,27 @@ foreach ($gateways as $label => $gateway) {
                     }
 
                     $ensure($gateway instanceof $contrato, sprintf('deveria implementar %s', $contrato));
+                }
+            );
+
+            continue;
+        }
+
+        // a consulta do evento também é operação. Nos que não declaram, a
+        // facade recusa, e a entrada única também, pela leitura de webhook.
+        if ($capability === Capability::EVENT_LOOKUP) {
+            $check(
+                sprintf('%s: %s %s', $label, $capability->label(), $declared ? 'declara a capacidade' : 'recusa a capacidade'),
+                function () use ($gateway, $declared, $phpay, $ensure, $expect): void {
+                    if (!$declared) {
+                        $expect(NotImplementedException::class, static fn () => $phpay->lookupEvent(new Event($gateway->name(), EventType::UPDATED)));
+                        $expect(NotImplementedException::class, static fn () => $phpay->inbound('{}'));
+
+                        return;
+                    }
+
+                    $ensure($gateway instanceof SupportsEventLookup, 'deveria implementar ' . SupportsEventLookup::class);
+                    $ensure($gateway instanceof SupportsWebhookEvents, 'consulta do evento sem leitura de webhook');
                 }
             );
 

@@ -6,7 +6,7 @@ use GuzzleHttp\Client;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
 use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 use PHPay\Woovi\Interface\WooviGatewayInterface;
 use PHPay\Woovi\Requests\{WooviChargeRequest, WooviCustomerRequest, WooviPaymentRequest, WooviWebhookEventRequest};
 use PHPay\Woovi\Resources\Charge\Charge;
@@ -203,5 +203,23 @@ class WooviGateway implements WooviGatewayInterface
     public function findPayment(string $id): Payment
     {
         return WooviPaymentRequest::fromResponse($this->charge()->find($id));
+    }
+
+    /**
+     * the charge a Woovi event is about, by its correlationID.
+     *
+     * the notification carries the charge whole, so this is for who wants the
+     * current state. A Pix received with no charge behind it has no
+     * `charge.correlationID` and answers null.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $id = EventRequest::id($event->get('charge.correlationID'));
+
+        return $id === null ? null : $this->findPayment($id);
     }
 }

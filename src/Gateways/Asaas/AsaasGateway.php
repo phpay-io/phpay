@@ -15,7 +15,7 @@ use PHPay\Asaas\Resources\WebhookSignature\WebhookSignature;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
 use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment, PaymentResponse};
-use PHPay\Webhooks\Event;
+use PHPay\Webhooks\{Event, EventRequest};
 
 class AsaasGateway implements AsaasGatewayInterface
 {
@@ -253,5 +253,23 @@ class AsaasGateway implements AsaasGatewayInterface
     public function webhookEvents(string|array $payload): array
     {
         return AsaasWebhookEventRequest::parse($payload);
+    }
+
+    /**
+     * the payment an Asaas event is about.
+     *
+     * the notification carries the payment whole, so this is for who wants
+     * the current state. Events of other resources — a transfer, a
+     * subscription — carry no `payment` and answer null.
+     *
+     * @param Event $event
+     * @return Payment|null
+     * @throws ApiException|ValidationException
+     */
+    public function lookupEvent(Event $event): ?Payment
+    {
+        $id = EventRequest::id($event->get('payment.id'));
+
+        return $id === null ? null : $this->findPayment($id);
     }
 }
