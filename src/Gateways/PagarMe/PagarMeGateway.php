@@ -6,12 +6,12 @@ use GuzzleHttp\Client;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
 use PHPay\PagarMe\Interface\PagarMeGatewayInterface;
-use PHPay\PagarMe\Requests\{PagarMeCustomerRequest, PagarMeOrderRequest, PagarMeWebhookEventRequest};
+use PHPay\PagarMe\Requests\{PagarMeCustomerRequest, PagarMeOrderRequest, PagarMePaymentRequest, PagarMeWebhookEventRequest};
 use PHPay\PagarMe\Resources\Charge\Charge;
 use PHPay\PagarMe\Resources\Customer\Customer;
 use PHPay\PagarMe\Resources\Subscription\Subscription;
 use PHPay\PagarMe\Resources\WebhookDelivery\WebhookDelivery;
-use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money};
+use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
 use PHPay\Webhooks\Event;
 
 class PagarMeGateway implements PagarMeGatewayInterface
@@ -182,5 +182,29 @@ class PagarMeGateway implements PagarMeGatewayInterface
     public function webhookEvents(string|array $payload): array
     {
         return PagarMeWebhookEventRequest::parse($payload);
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return PagarMePaymentRequest::fromResponse($this->createCharge($intent), $intent->amount);
+    }
+
+    /**
+     * one payment, in the portable shape.
+     *
+     * @param string $id the `Payment::$id` this gateway returned
+     * @return Payment
+     * @throws ApiException
+     */
+    public function findPayment(string $id): Payment
+    {
+        return PagarMePaymentRequest::fromResponse($this->charge()->find($id));
     }
 }

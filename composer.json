@@ -83,7 +83,7 @@
         "psr/http-client": "^1.0"
     },
     "require-dev": {
-        "laravel/pint": "1.30.4",
+        "laravel/pint": "1.30.7",
         "nunomaduro/termwind": "^2.3",
         "pestphp/pest": "^3.5",
         "phpstan/phpstan": "^2.0"

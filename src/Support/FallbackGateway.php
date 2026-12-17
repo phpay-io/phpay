@@ -3,7 +3,7 @@
 namespace PHPay\Support;
 
 use Closure;
-use PHPay\Contracts\SupportsChargeIntents;
+use PHPay\Contracts\{SupportsChargeIntents, SupportsPayments};
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\Delivery;
 use Throwable;
@@ -31,7 +31,7 @@ use Throwable;
  * PHPay::gateway($gateway)->createCharge($intent);
  * ```
  */
-final class FallbackGateway implements SupportsChargeIntents
+final class FallbackGateway implements SupportsPayments
 {
     /** @var array<int, SupportsChargeIntents> */
     private array $gateways;
@@ -123,8 +123,63 @@ final class FallbackGateway implements SupportsChargeIntents
      */
     public function createCharge(ChargeIntent $intent): array
     {
-        $candidatos = array_values(array_filter(
+        return $this->attempt(
+            $this->candidates($intent, $this->gateways),
+            static fn (SupportsChargeIntents $gateway): array => $gateway->createCharge($intent)
+        );
+    }
+
+    /**
+     * create the charge on the first gateway that can, and may, and say which.
+     *
+     * the reason to prefer this over createCharge() in a chain: the array that
+     * one returns does not say which gateway answered, and the only way to
+     * learn it is the `$onAttempt` callback. A Payment carries the name.
+     *
+     * only the gateways in the chain that declare SupportsPayments are
+     * candidates — all ten of the library do, but a chain may hold one of
+     * someone else's.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        $portaveis = array_values(array_filter(
             $this->gateways,
+            static fn (SupportsChargeIntents $gateway): bool => $gateway instanceof SupportsPayments
+        ));
+
+        if ($portaveis === []) {
+            throw ValidationException::make('Fallback', self::messages()->noPayments);
+        }
+
+        return $this->attempt(
+            $this->candidates($intent, $portaveis),
+            static function (SupportsChargeIntents $gateway) use ($intent): Payment {
+                /* filtered above; the check is what narrows the type here */
+                if (!$gateway instanceof SupportsPayments) {
+                    throw ValidationException::make('Fallback', self::messages()->noPayments);
+                }
+
+                return $gateway->createPayment($intent);
+            }
+        );
+    }
+
+    /**
+     * the gateways of the list that do the method of this charge.
+     *
+     * @param ChargeIntent $intent
+     * @param array<int, SupportsChargeIntents> $gateways
+     * @return non-empty-array<int, SupportsChargeIntents>
+     * @throws ValidationException when none does
+     */
+    private function candidates(ChargeIntent $intent, array $gateways): array
+    {
+        $candidatos = array_values(array_filter(
+            $gateways,
             static fn (SupportsChargeIntents $gateway): bool => in_array($intent->method, $gateway->supportedMethods(), true)
         ));
 
@@ -136,11 +191,25 @@ final class FallbackGateway implements SupportsChargeIntents
             ));
         }
 
+        return $candidatos;
+    }
+
+    /**
+     * try each candidate in order, while falling back is safe.
+     *
+     * @template T
+     * @param non-empty-array<int, SupportsChargeIntents> $candidatos
+     * @param Closure(SupportsChargeIntents): T $call
+     * @return T
+     * @throws ValidationException|ApiException
+     */
+    private function attempt(array $candidatos, Closure $call): mixed
+    {
         $ultima = null;
 
         foreach ($candidatos as $gateway) {
             try {
-                $cobranca = $gateway->createCharge($intent);
+                $cobranca = $call($gateway);
 
                 $this->report($gateway->name(), null);
 
@@ -232,7 +301,7 @@ final class FallbackGateway implements SupportsChargeIntents
     /**
      * messages for every refusal above.
      *
-     * @return object{empty: string, contract: string, noCandidate: string}
+     * @return object{empty: string, contract: string, noCandidate: string, noPayments: string}
      */
     public static function messages(): object
     {
@@ -240,6 +309,7 @@ final class FallbackGateway implements SupportsChargeIntents
             'empty'       => 'A lista de gateways do fallback não pode estar vazia.',
             'contract'    => 'Todo gateway da lista precisa implementar SupportsChargeIntents. Sem ele não dá para perguntar quais meios o gateway faz, e uma lista que não sabe isso entrega uma cobrança Pix a quem só faz cartão.',
             'noCandidate' => 'Nenhum gateway desta lista cria cobrança por %s. O que cada um faz: %s.',
+            'noPayments'  => 'Nenhum gateway desta lista implementa SupportsPayments, então nenhum devolve Payment. Use createCharge(), que devolve o array de cada gateway.',
         ];
     }
 }

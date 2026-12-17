@@ -6,12 +6,12 @@ use GuzzleHttp\Client;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\MasksCredentials;
 use PHPay\MercadoPago\Interface\MercadoPagoGatewayInterface;
-use PHPay\MercadoPago\Requests\{MercadoPagoChargeRequest, MercadoPagoCustomerRequest, MercadoPagoWebhookEventRequest};
+use PHPay\MercadoPago\Requests\{MercadoPagoChargeRequest, MercadoPagoCustomerRequest, MercadoPagoPaymentRequest, MercadoPagoWebhookEventRequest};
 use PHPay\MercadoPago\Resources\Charge\Charge;
 use PHPay\MercadoPago\Resources\Customer\Customer;
 use PHPay\MercadoPago\Resources\Subscription\Subscription;
 use PHPay\MercadoPago\Resources\WebhookSignature\WebhookSignature;
-use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money};
+use PHPay\Support\{ChargeIntent, Customer as CustomerData, Method, Money, Payment};
 use PHPay\Webhooks\Event;
 
 class MercadoPagoGateway implements MercadoPagoGatewayInterface
@@ -172,5 +172,29 @@ class MercadoPagoGateway implements MercadoPagoGatewayInterface
     public function webhookEvents(string|array $payload): array
     {
         return MercadoPagoWebhookEventRequest::parse($payload);
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return MercadoPagoPaymentRequest::fromResponse($this->createCharge($intent), $intent->amount);
+    }
+
+    /**
+     * one payment, in the portable shape.
+     *
+     * @param string $id the `Payment::$id` this gateway returned
+     * @return Payment
+     * @throws ApiException
+     */
+    public function findPayment(string $id): Payment
+    {
+        return MercadoPagoPaymentRequest::fromResponse($this->charge()->find($id));
     }
 }

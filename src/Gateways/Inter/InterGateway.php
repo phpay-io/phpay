@@ -6,11 +6,11 @@ use GuzzleHttp\Client;
 use PHPay\Exceptions\{ApiException, ValidationException};
 use PHPay\Http\{Certificate, MasksCredentials};
 use PHPay\Inter\Interface\InterGatewayInterface;
-use PHPay\Inter\Requests\InterWebhookEventRequest;
+use PHPay\Inter\Requests\{InterPaymentRequest, InterWebhookEventRequest};
 use PHPay\Inter\Resources\Authorization\Authorization;
 use PHPay\Inter\Resources\Charge\Charge;
 use PHPay\Inter\Resources\Webhook\Webhook;
-use PHPay\Support\{ChargeIntent, Method};
+use PHPay\Support\{ChargeIntent, Method, Payment};
 use PHPay\Webhooks\Event;
 
 /**
@@ -205,6 +205,52 @@ class InterGateway implements InterGatewayInterface
         }
 
         return $charge->create($intent->reference);
+    }
+
+    /**
+     * create a charge from a portable description, and read it back.
+     *
+     * the copy-and-paste code comes on the charge itself, so nothing is read
+     * afterwards.
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        return InterPaymentRequest::fromResponse($this->createCharge($intent), $intent->amount);
+    }
+
+    /**
+     * one Pix charge, immediate or with a due date.
+     *
+     * the two live on different endpoints (`cob` and `cobv`) and share the
+     * txid, so the id alone does not say which to ask. The immediate one is
+     * asked first; a refusal of the txid there (400 or 404 — the reference
+     * does not say which the Inter answers for a txid of the other kind) asks
+     * the other. Two reads, both safe to repeat. When neither finds it, the
+     * refusal of the first is the one thrown.
+     *
+     * @param string $txid
+     * @return Payment
+     * @throws ValidationException|ApiException
+     */
+    public function findPayment(string $txid): Payment
+    {
+        try {
+            return InterPaymentRequest::fromResponse($this->charge()->find($txid));
+        } catch (ApiException $immediate) {
+            if (!in_array($immediate->getStatusCode(), [400, 404], true)) {
+                throw $immediate;
+            }
+
+            try {
+                return InterPaymentRequest::fromResponse($this->charge()->findDue($txid));
+            } catch (ApiException) {
+                throw $immediate;
+            }
+        }
     }
 
     /**

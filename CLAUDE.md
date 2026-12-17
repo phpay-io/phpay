@@ -38,7 +38,8 @@ Regras que valem para todo código novo:
 - **Capacidade, não contrato único.** `GatewayInterface` carrega só `name()`. Cada
   recurso é uma interface em `src/Contracts/` (`SupportsCustomers`, `SupportsCharges`,
   `SupportsRefunds`, `SupportsWebhooks`, `SupportsPixKeys`, `SupportsSubscriptions`,
-  `SupportsWebhookSignature`, `SupportsWebhookEvents`, `SupportsChargeIntents`) que o gateway
+  `SupportsWebhookSignature`, `SupportsWebhookEvents`, `SupportsChargeIntents`,
+  `SupportsPayments`, `SupportsPaymentLookup`) que o gateway
   implementa se — e só se — oferecer aquele recurso. **Nunca** declare um recurso para
   depois lançar de dentro dele.
 - **Recurso novo = interface nova + case na enum `Capability` + método guardado na
@@ -310,6 +311,51 @@ descrição de cobrança que vale em mais de um gateway, com o mapeamento no
 - **A chave Pix do Inter é da conta**, por isso entra em `options()` do registry
   (`pixKey`) e no construtor **depois** de `$client` — inserir antes quebraria
   construção posicional. `setKey()` fica para quem atende mais de uma chave.
+
+## Resposta portável
+
+Use **`PHPay\Support\Payment`**. É a volta do `ChargeIntent`: o mesmo copia e
+cola mora em seis caminhos entre os gateways, e quem trocava de gateway
+reescrevia a leitura inteira.
+
+- **Duas capacidades, e declaram operação**: `SupportsPayments extends
+  SupportsChargeIntents` (`createPayment()`, nos dez) e `SupportsPaymentLookup
+  extends SupportsCharges` (`findPayment()`, em oito). Separadas porque nem todo
+  gateway que cria consulta: a **AbacatePay** v1 não busca cobrança por id, e na
+  **Rede** a forma da consulta na v2 não foi confirmada (o SDK dela, que é v1,
+  aninha em `authorization`). Chutar o caminho devolveria `Payment` vazio calado.
+- **`createCharge()` não muda de retorno.** Trocar `array` por objeto quebraria
+  quem lê o array e quem implementa `SupportsChargeIntents`. Interface nova é como
+  o projeto cresce sem major.
+- **Depois que o `POST` deu certo, nada lança.** O Asaas não devolve o copia e cola
+  nem a linha digitável na criação, e a lib os lê em seguida. Leitura que falha vai
+  para `Payment::$missing` e `isComplete()` devolve `false`; lançar ali faria quem
+  chamou criar a cobrança de novo, que é a cobrança dupla do `RetryPolicy` entrando
+  por outra porta. `PaymentResponse::followUp()` é o **único** lugar que engole
+  exceção da lib, e só por isso. Na consulta, falha lança: é leitura.
+- **Campo ausente é `null`, nunca inferência.** O Pix recém-criado do PagBank volta
+  com `charges: []` e o pedido não tem estado próprio, então `status` fica nulo.
+  `PaymentResponse` descarta valor que não lê (centavo negativo, três casas) em vez
+  de lançar, pela mesma razão do item acima.
+- **`amount` da criação é o do intent**, que é autoritativo, como no `ChargeIntent`.
+  Na consulta vem da resposta, na unidade de cada gateway.
+- **O mapeamento mora em `*PaymentRequest::fromResponse()`** de cada gateway, ao
+  lado do `*ChargeRequest`, e lê status pelo `of()` do enum dele. Gateway novo
+  precisa do mesmo par.
+- **Sem imagem de QR Code no envelope.** Metade manda URL, metade base64, o Inter
+  nenhuma; o copia e cola é o pagamento, e a imagem fica no `payload`.
+- **Os `id` não são todos o primeiro que aparece**: na Woovi é o `correlationID`; no
+  PagBank e no Pagar.me é o do **pedido**; no Inter o txid é o mesmo em `cob` e
+  `cobv`, e o `findPayment()` tenta `cob` e cai para `cobv` em 400/404 (a
+  referência não diz qual dos dois o Inter responde).
+- Particularidades que já pegaram: no Pagar.me `last_transaction.barcode` é URL de
+  imagem, e a linha é `line`; no PagBank os três links do boleto são `rel: SELF` e o
+  PDF é achado pelo `media`; na Cielo o copia e cola vem na criação e some da
+  consulta; na Efí criação e consulta põem os campos em lugares diferentes
+  (`data.*` e `data.payment.banking_billet.*`); na Rede `capture: false` no
+  `withExtra()` torna o `00` uma autorização, não pagamento.
+- O `FallbackGateway` também implementa `SupportsPayments`, e o `Payment` diz qual
+  gateway cobrou.
 
 ## Status de pagamento
 

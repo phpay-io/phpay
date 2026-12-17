@@ -2,7 +2,7 @@
 
 namespace PHPay\PagarMe\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPaymentLookup, SupportsPayments, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents};
 use PHPay\PagarMe\Resources\Charge\Charge;
 use PHPay\PagarMe\Resources\Customer\Customer;
 use PHPay\PagarMe\Resources\Subscription\Subscription;
@@ -23,6 +23,8 @@ interface PagarMeGatewayInterface extends
     SupportsCustomers,
     SupportsCharges,
     SupportsChargeIntents,
+    SupportsPayments,
+    SupportsPaymentLookup,
     SupportsRefunds,
     SupportsSubscriptions,
     SupportsWebhookEvents

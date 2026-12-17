@@ -4,7 +4,7 @@ namespace PHPay\Cielo\Interface;
 
 use PHPay\Cielo\Resources\Charge\Charge;
 use PHPay\Cielo\Resources\Subscription\Subscription;
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsPaymentLookup, SupportsPayments, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents};
 
 /**
  * the Cielo gateway offers charges and recurrences.
@@ -17,6 +17,8 @@ use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsRefunds, Su
 interface CieloGatewayInterface extends
     SupportsCharges,
     SupportsChargeIntents,
+    SupportsPayments,
+    SupportsPaymentLookup,
     SupportsRefunds,
     SupportsSubscriptions,
     SupportsWebhookEvents

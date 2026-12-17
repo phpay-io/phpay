@@ -26,7 +26,7 @@ function redeGateway(array $api = [], array &$historicoApi = []): RedeGateway
 }
 
 it('declara cobranças e estornos', function () {
-    expect(Capability::of(redeGateway()))->toBe([Capability::CHARGES, Capability::REFUNDS, Capability::CHARGE_INTENTS]);
+    expect(Capability::of(redeGateway()))->toBe([Capability::CHARGES, Capability::REFUNDS, Capability::CHARGE_INTENTS, Capability::PAYMENTS]);
 })->group('rede');
 
 it('recusa as outras cinco capacidades pela facade', function (Capability $capability) {

@@ -176,5 +176,5 @@ it('declara o que cada um dos três que cobram por item aceita', function (strin
 })->with([
     ['pagbank', ['token' => 't'], [Method::PIX]],
     ['pagarme', ['secretKey' => 'sk_test_1'], [Method::PIX, Method::BOLETO]],
-    ['abacatepay', ['token'  => 't'], [Method::PIX]],
+    ['abacatepay', ['token' => 't'], [Method::PIX]],
 ])->group('support');

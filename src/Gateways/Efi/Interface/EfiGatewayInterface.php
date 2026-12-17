@@ -2,7 +2,7 @@
 
 namespace PHPay\Efi\Interface;
 
-use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsPixKeys, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhooks};
+use PHPay\Contracts\{SupportsChargeIntents, SupportsCharges, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhooks};
 use PHPay\Efi\Resources\Charge\Charge;
 use PHPay\Efi\Resources\Pix\Pix;
 use PHPay\Efi\Resources\PixCharge\PixCharge;
@@ -22,6 +22,8 @@ use PHPay\Efi\Resources\Webhook\Webhook;
 interface EfiGatewayInterface extends
     SupportsCharges,
     SupportsChargeIntents,
+    SupportsPayments,
+    SupportsPaymentLookup,
     SupportsWebhooks,
     SupportsPixKeys,
     SupportsSubscriptions,

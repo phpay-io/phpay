@@ -16,6 +16,7 @@ it('declara clientes, cobranças e verificação de assinatura', function () {
         Capability::CHARGES,
         Capability::WEBHOOK_SIGNATURE,
         Capability::CHARGE_INTENTS,
+        Capability::PAYMENTS,
     ]);
 })->group('abacatepay');
 

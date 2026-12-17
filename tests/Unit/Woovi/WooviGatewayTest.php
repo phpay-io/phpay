@@ -22,7 +22,7 @@ it('é o segundo gateway completo, junto com o asaas', function () {
 
     /* duas empresas independentes preenchendo o mesmo contrato */
     expect(Capability::of($woovi))->toBe(Capability::of($asaas))
-        ->and(Capability::of($woovi))->toHaveCount(9);
+        ->and(Capability::of($woovi))->toHaveCount(11);
 })->group('woovi');
 
 it('devolve a instância de cada um dos seis recursos', function () {

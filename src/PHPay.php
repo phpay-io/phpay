@@ -2,9 +2,9 @@
 
 namespace PHPay;
 
-use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPixKeys, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature, SupportsWebhooks};
+use PHPay\Contracts\{Capability, GatewayInterface, SupportsChargeIntents, SupportsCharges, SupportsCustomers, SupportsPaymentLookup, SupportsPayments, SupportsPixKeys, SupportsRefunds, SupportsSubscriptions, SupportsWebhookEvents, SupportsWebhookSignature, SupportsWebhooks};
 use PHPay\Exceptions\{ApiException, NotImplementedException, ValidationException};
-use PHPay\Support\{ChargeIntent, Customer as CustomerData, Gateway, Method, Money};
+use PHPay\Support\{ChargeIntent, Customer as CustomerData, Gateway, Method, Money, Payment};
 use PHPay\Webhooks\{Event, VerifiesSignature};
 
 /**
@@ -198,6 +198,47 @@ class PHPay implements GatewayInterface
         }
 
         return $gateway->supportedMethods();
+    }
+
+    /**
+     * create a charge from a portable description, and read the answer in a
+     * portable shape.
+     *
+     * the same operation as createCharge(), with a Payment instead of that
+     * gateway's own array. Once the charge is created nothing throws: a
+     * follow-up read that failed shows in Payment::isComplete().
+     *
+     * @param ChargeIntent $intent
+     * @return Payment
+     * @throws NotImplementedException|ValidationException|ApiException
+     */
+    public function createPayment(ChargeIntent $intent): Payment
+    {
+        $gateway = $this->gateway;
+
+        if (!$gateway instanceof SupportsPayments) {
+            throw NotImplementedException::forCapability($gateway, Capability::PAYMENTS);
+        }
+
+        return $gateway->createPayment($intent);
+    }
+
+    /**
+     * one charge, in the portable shape.
+     *
+     * @param string $id the Payment::$id this gateway returned
+     * @return Payment
+     * @throws NotImplementedException|ApiException
+     */
+    public function findPayment(string $id): Payment
+    {
+        $gateway = $this->gateway;
+
+        if (!$gateway instanceof SupportsPaymentLookup) {
+            throw NotImplementedException::forCapability($gateway, Capability::PAYMENT_LOOKUP);
+        }
+
+        return $gateway->findPayment($id);
     }
 
     /**
